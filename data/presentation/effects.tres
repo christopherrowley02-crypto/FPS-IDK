@@ -1,0 +1,65 @@
+[gd_resource type="Resource" script_class="EffectsConfig" format=3]
+
+[ext_resource type="Script" path="res://src/presentation/effects/effects_config.gd" id="1_fx"]
+[ext_resource type="Script" path="res://src/presentation/effects/impact_style.gd" id="2_style"]
+[ext_resource type="AudioStream" path="res://assets/audio/placeholder/impact_concrete.wav" id="3_concrete"]
+[ext_resource type="AudioStream" path="res://assets/audio/placeholder/impact_wood.wav" id="4_wood"]
+[ext_resource type="AudioStream" path="res://assets/audio/placeholder/impact_metal.wav" id="5_metal"]
+
+[sub_resource type="Resource" id="Style_concrete"]
+script = ExtResource("2_style")
+surface_id = &"concrete"
+puff_color = Color(0.62, 0.6, 0.56, 1)
+leaves_hole = true
+hole_color = Color(0.07, 0.07, 0.07, 0.9)
+sound = ExtResource("3_concrete")
+
+[sub_resource type="Resource" id="Style_wood"]
+script = ExtResource("2_style")
+surface_id = &"wood"
+puff_color = Color(0.55, 0.4, 0.24, 1)
+leaves_hole = true
+hole_color = Color(0.12, 0.07, 0.03, 0.95)
+sound = ExtResource("4_wood")
+
+[sub_resource type="Resource" id="Style_metal"]
+script = ExtResource("2_style")
+surface_id = &"sheet_metal"
+puff_color = Color(0.95, 0.85, 0.55, 1)
+leaves_hole = true
+hole_color = Color(0.04, 0.04, 0.05, 0.95)
+sound = ExtResource("5_metal")
+
+[sub_resource type="Resource" id="Style_flesh"]
+script = ExtResource("2_style")
+surface_id = &"flesh"
+puff_color = Color(0.55, 0.04, 0.04, 1)
+
+[resource]
+script = ExtResource("1_fx")
+styles = Array[ExtResource("2_style")]([SubResource("Style_concrete"), SubResource("Style_wood"), SubResource("Style_metal")])
+default_style = SubResource("Style_concrete")
+flesh_style = SubResource("Style_flesh")
+max_holes = 96
+hole_size = 0.05
+hole_lift = 0.004
+max_tracers = 24
+tracer_every = 1
+tracer_speed = 600.0
+tracer_length = 6.0
+tracer_width = 0.012
+tracer_color = Color(1, 0.85, 0.5, 0.7)
+tracer_min_distance = 4.0
+puff_pool = 8
+puff_amount = 10
+puff_lifetime = 0.45
+puff_size = 0.09
+puff_speed = Vector2(1.2, 3)
+puff_spread_deg = 30.0
+puff_gravity = 4.0
+flash_pool = 4
+flash_time = 0.05
+flash_size = 0.4
+impact_voices = 6
+impact_volume_db = -4.0
+impact_unit_size = 6.0

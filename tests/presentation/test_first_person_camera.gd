@@ -1,5 +1,5 @@
 extends TestCase
-## The first-person camera: FOV from data (Hor+ at 16:9), ADS zoom, FOV pushes for
+## The first-person camera: FOV from data (Hor+ at 16:9), FOV pushes for
 ## sprint / tactical sprint / slide, smoothed stance and step heights, and the
 ## landing dip. The camera is advanced by hand with a fixed frame time.
 
@@ -56,21 +56,6 @@ func test_sits_at_eye_height_and_follows_the_view() -> void:
 	var forward: Vector3 = -_cam.global_basis.z
 	assert_near(atan2(-forward.x, -forward.z), 0.7, 0.001, "yaw")
 	assert_near(asin(forward.y), -0.2, 0.001, "pitch")
-
-
-func test_ads_zooms_over_the_transition_time() -> void:
-	await wait_physics_ticks(1)
-	var ads: PlayerInput = MovementWorld.input(Vector2.ZERO, PlayerInput.ADS)
-	_w.run(ads, 1)
-	var frames: int = ceili(_cfg.ads_transition_time / FRAME)
-	_frames(frames - 2)
-	var target: float = _cfg.vertical_fov_deg(_cfg.fov_16_9_deg * _cfg.ads_fov_scale)
-	assert_true(_cam.fov > target + 0.1, "still zooming before the transition time")
-	_frames(2)
-	assert_near(_cam.fov, target, 0.001, "fully zoomed after %d frames" % frames)
-	_w.run(MovementWorld.input(Vector2.ZERO), 1)
-	_frames(frames)
-	assert_near(_cam.fov, _cfg.vertical_fov_deg(_cfg.fov_16_9_deg), 0.001, "back to hip FOV")
 
 
 func test_fov_pushes_while_sprinting_tactical_sprinting_and_sliding() -> void:

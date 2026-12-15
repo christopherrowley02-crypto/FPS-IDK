@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="CombatAudioConfig" format=3]
+
+[ext_resource type="Script" path="res://src/presentation/audio/combat_audio_config.gd" id="1_ca"]
+[ext_resource type="AudioStream" path="res://assets/audio/placeholder/shot_tail.wav" id="2_tail"]
+[ext_resource type="AudioStream" path="res://assets/audio/placeholder/shot_distant.wav" id="3_distant"]
+[ext_resource type="AudioStream" path="res://assets/audio/placeholder/hit_marker.wav" id="4_hit"]
+[ext_resource type="AudioStream" path="res://assets/audio/placeholder/hit_head.wav" id="5_head"]
+[ext_resource type="AudioStream" path="res://assets/audio/placeholder/hit_kill.wav" id="6_kill"]
+[ext_resource type="AudioStream" path="res://assets/audio/placeholder/damage_taken.wav" id="7_hurt"]
+
+[resource]
+script = ExtResource("1_ca")
+shot_tail = ExtResource("2_tail")
+distant_shot = ExtResource("3_distant")
+hit_marker = ExtResource("4_hit")
+hit_head = ExtResource("5_head")
+hit_kill = ExtResource("6_kill")
+damage_taken = ExtResource("7_hurt")
+shot_volume_db = -2.0
+tail_volume_db = -8.0
+mech_volume_db = -6.0
+hit_volume_db = -3.0
+hurt_volume_db = -4.0
+shot_pitch_variation = 1.04
+polyphony = 6
+remote_voices = 4
+remote_unit_size = 12.0
+distant_from = 25.0
+distant_full = 70.0

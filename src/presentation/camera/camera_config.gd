@@ -4,10 +4,8 @@ extends Resource
 
 @export_group("Field of view")
 ## Horizontal FOV on a 16:9 screen. Wider phones see more to the sides (Hor+).
+## Aiming zooms by the weapon's ads_zoom over its ads_time (WeaponConfig).
 @export_range(0.0, 130.0) var fov_16_9_deg: float = 0.0
-## FOV multiplier while aiming. Weapons bring their own zoom in Milestone 2.
-@export var ads_fov_scale: float = 0.0
-@export var ads_transition_time: float = 0.0
 ## Extra horizontal degrees while sliding, tactical sprinting and sprinting.
 @export var slide_fov_add_deg: float = 0.0
 @export var tactical_fov_add_deg: float = 0.0
@@ -28,6 +26,10 @@ extends Resource
 @export var landing_dip_per_speed: float = 0.0
 @export var landing_max_dip: float = 0.0
 @export var landing_recover_rate: float = 0.0
+
+@export_group("Shot roll")
+## How fast the per-shot camera roll (WeaponVisuals.camera_roll_deg) settles (1/s).
+@export var shot_roll_recover_rate: float = 0.0
 
 
 ## Vertical FOV giving fov_16_9_deg horizontally at 16:9.

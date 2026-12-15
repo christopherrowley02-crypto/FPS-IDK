@@ -14,6 +14,8 @@ extends Resource
 @export var slide: Vector3 = Vector3.ZERO
 @export var mantle: Vector3 = Vector3.ZERO
 @export var tactical_sprint: Vector3 = Vector3.ZERO
+## Taking damage. Each weapon's shot rumble is in its WeaponVisuals.
+@export var hurt: Vector3 = Vector3.ZERO
 
 
 ## Vector3(weak, strong, seconds) for a landing at `impact_speed`, or zero.

@@ -29,6 +29,10 @@ signal loadout_changed
 var state: CombatState = CombatState.new()
 var body: PlayerBody
 var tick: int = 0
+## Aim and aim offset (recoil + sway, degrees) at the end of the previous tick, so
+## presentation can interpolate between ticks.
+var prev_aim: float = 0.0
+var prev_offset: Vector2 = Vector2.ZERO
 var _pending_loadout: Array[WeaponConfig] = []
 
 
@@ -53,6 +57,8 @@ func pending_loadout() -> Array[WeaponConfig]:
 func equip_now(weapons: Array[WeaponConfig]) -> void:
 	loadout = weapons.duplicate()
 	WeaponSim.equip(state, loadout)
+	prev_aim = state.aim
+	prev_offset = aim_offset()
 	loadout_changed.emit()
 
 
@@ -76,6 +82,22 @@ func weapon_class() -> StringName:
 	return w.weapon_class if w != null else &""
 
 
+## Where the next shot points relative to the view before spread (degrees, x right,
+## y up): recoil plus ADS sway.
+func aim_offset() -> Vector2:
+	return WeaponSim.aim_offset(state, config)
+
+
+## Aim (0 hip .. 1 aimed) and aim offset between the last two ticks, for display;
+## `fraction` is Engine.get_physics_interpolation_fraction().
+func aim_at(fraction: float) -> float:
+	return lerpf(prev_aim, state.aim, fraction)
+
+
+func offset_at(fraction: float) -> Vector2:
+	return prev_offset.lerp(aim_offset(), fraction)
+
+
 func eye_position() -> Vector3:
 	return body.global_position + Vector3.UP * body.eye_height()
 
@@ -96,6 +118,8 @@ func begin_tick() -> void:
 ## Advances one tick. Called by PlayerBody.simulate() after movement.
 func step(input: PlayerInput, dt: float) -> void:
 	tick += 1
+	prev_aim = state.aim
+	prev_offset = aim_offset()
 	if loadout.is_empty():
 		return
 	var reserve_before: Array[int] = []

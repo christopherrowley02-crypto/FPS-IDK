@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="HudConfig" format=3]
+
+[ext_resource type="Script" path="res://src/ui/hud/hud_config.gd" id="1_hud"]
+
+[resource]
+script = ExtResource("1_hud")
+reticle_color = Color(1, 1, 1, 0.9)
+outline_color = Color(0, 0, 0, 0.5)
+dot_radius = 0.0035
+line_length = 0.018
+line_width = 0.003
+min_gap = 0.012
+reticle_rate = 18.0
+reticle_hide_aim = 0.6
+hit_time = 0.3
+hit_size = 0.016
+hit_gap = 0.01
+hit_width = 0.0035
+hit_color = Color(1, 1, 1, 1)
+head_color = Color(1, 0.8, 0.15, 1)
+kill_color = Color(1, 0.2, 0.15, 1)
+kill_scale = 1.5
+damage_time = 1.6
+damage_radius = 0.16
+damage_arc_deg = 40.0
+damage_width = 0.012
+damage_color = Color(0.9, 0.1, 0.08, 0.85)
+damage_flash_alpha = 0.45
+health_color = Color(0.92, 0.95, 0.92, 0.95)
+health_low_color = Color(0.95, 0.25, 0.2, 1)
+health_low_fraction = 0.35
+health_bar_size = Vector2(0.28, 0.018)
+ammo_color = Color(0.95, 0.95, 0.95, 1)
+ammo_low_color = Color(1, 0.3, 0.25, 1)
+ammo_low_fraction = 0.25
+ammo_font = 0.06
+small_font = 0.028
+margin = 0.025
+menu_corner = 0.11
+scope_radius = 0.47
+scope_mask_color = Color(0, 0, 0, 1)
+scope_line_color = Color(0, 0, 0, 0.9)
+scope_line_width = 0.002

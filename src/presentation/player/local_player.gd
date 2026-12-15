@@ -2,8 +2,8 @@ class_name LocalPlayer
 extends Node
 ## The local player's rig: the simulated soldier (PlayerBody with Health, hit zones
 ## and weapons), the devices that drive it (with the player's saved settings), the
-## first-person camera, sound, rumble and the HUD. Milestone 3 spawns it through the
-## match and network code.
+## first-person camera and weapon, shot effects, sound, rumble and the HUD.
+## Milestone 3 spawns it through the match and network code.
 
 ## Weapons the menus offer for the two loadout slots.
 @export var weapon_choices: Array[WeaponConfig] = []
@@ -13,8 +13,17 @@ extends Node
 @onready var health: Health = $Body/Health
 @onready var input: LocalInputCollector = $Input
 @onready var camera: FirstPersonCamera = $Camera
+@onready var view_model: ViewModel = $Camera/ViewModel
+@onready var effects: ImpactEffects = $Effects
+@onready var weapon_audio: WeaponAudio = $WeaponAudio
 @onready var audio: MovementAudio = $Audio
 @onready var rumble: ControllerRumble = $Rumble
+@onready var reticle: Reticle = $Hud/Reticle
+@onready var scope: ScopeOverlay = $Hud/ScopeOverlay
+@onready var hit_marker: HitMarker = $Hud/HitMarker
+@onready var damage_indicator: DamageIndicator = $Hud/DamageIndicator
+@onready var health_bar: HealthBar = $Hud/HealthBar
+@onready var weapon_status: WeaponStatus = $Hud/WeaponStatus
 @onready var touch: TouchControls = $Hud/TouchControls
 @onready var controls_help: ControlsHelp = $Hud/ControlsHelp
 @onready var debug_lines: MovementDebugLines = $DebugLines
@@ -35,8 +44,21 @@ func _ready() -> void:
 		store.controller_layout_changed.connect(controls_help.refresh)
 		store.input_changed.connect(touch.release_all)
 	camera.attach(body, input)
+	view_model.attach(body, input)
+	camera.view_model = view_model
+	effects.view_model = view_model
+	effects.watch(combat, true)
+	weapon_audio.attach(combat, health)
+	combat.shot_fired.connect(_on_shot)
 	audio.attach(body)
 	rumble.attach(body, input.settings)
+	rumble.attach_combat(combat, health, view_model.config)
+	reticle.attach(body, camera)
+	scope.attach(view_model)
+	hit_marker.attach(combat)
+	damage_indicator.attach(body, health, input)
+	health_bar.attach(health)
+	weapon_status.attach(combat)
 	touch.set_collector(input)
 	touch.auto_fire_probe = enemy_under_crosshair
 	controls_help.collector = input
@@ -92,6 +114,21 @@ func _apply_spawn() -> void:
 	combat.refill()
 	input.set_view(_spawn_yaw, 0.0)
 	camera.snap()
+	view_model.snap()
+
+
+## Each of the player's shots rolls the camera a little, to a random side.
+func _on_shot(shot: ShotResult) -> void:
+	var v: WeaponVisuals = view_model.config.visuals_for(shot.weapon_id)
+	if v != null:
+		camera.kick(v.camera_roll_deg * (1.0 if randf() < 0.5 else -1.0))
+
+
+## Shows and plays another soldier's shots (range targets that shoot back; in
+## Milestone 3 every other player).
+func watch_shooter(other: PlayerCombat) -> void:
+	effects.watch(other, false)
+	weapon_audio.watch_remote(other)
 
 
 ## Equips weapon_choices[first] and [second] on the next tick.

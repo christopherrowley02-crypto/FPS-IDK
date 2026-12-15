@@ -13,7 +13,19 @@
 [ext_resource type="AudioStream" path="res://assets/audio/placeholder/slide.wav" id="7_slide"]
 [ext_resource type="Script" path="res://src/presentation/feedback/controller_rumble.gd" id="8_rumble"]
 [ext_resource type="Resource" path="res://data/feedback/rumble.tres" id="9_rumcfg"]
-[ext_resource type="Script" path="res://src/ui/hud/crosshair.gd" id="10_cross"]
+[ext_resource type="Script" path="res://src/ui/hud/reticle.gd" id="10_reticle"]
+[ext_resource type="Script" path="res://src/presentation/weapons/view_model.gd" id="18_vm"]
+[ext_resource type="Resource" path="res://data/presentation/view_model.tres" id="19_vmcfg"]
+[ext_resource type="Script" path="res://src/presentation/audio/weapon_audio.gd" id="20_waudio"]
+[ext_resource type="Resource" path="res://data/presentation/combat_audio.tres" id="21_cacfg"]
+[ext_resource type="Script" path="res://src/presentation/effects/impact_effects.gd" id="22_fx"]
+[ext_resource type="Resource" path="res://data/presentation/effects.tres" id="23_fxcfg"]
+[ext_resource type="Resource" path="res://data/presentation/hud.tres" id="24_hudcfg"]
+[ext_resource type="Script" path="res://src/ui/hud/scope_overlay.gd" id="25_scope"]
+[ext_resource type="Script" path="res://src/ui/hud/hit_marker.gd" id="26_hit"]
+[ext_resource type="Script" path="res://src/ui/hud/damage_indicator.gd" id="27_dmg"]
+[ext_resource type="Script" path="res://src/ui/hud/health_bar.gd" id="28_health"]
+[ext_resource type="Script" path="res://src/ui/hud/weapon_status.gd" id="29_status"]
 [ext_resource type="PackedScene" path="res://src/input/touch/touch_controls.tscn" id="11_touch"]
 [ext_resource type="Script" path="res://src/ui/hud/controls_help.gd" id="12_help"]
 [ext_resource type="Script" path="res://src/debug/movement_debug_lines.gd" id="13_dbg"]
@@ -33,6 +45,19 @@ far = 400.0
 script = ExtResource("4_cam")
 config = ExtResource("5_camcfg")
 
+[node name="ViewModel" type="Node3D" parent="Camera"]
+script = ExtResource("18_vm")
+config = ExtResource("19_vmcfg")
+
+[node name="Effects" type="Node3D" parent="."]
+script = ExtResource("22_fx")
+config = ExtResource("23_fxcfg")
+
+[node name="WeaponAudio" type="Node" parent="."]
+script = ExtResource("20_waudio")
+config = ExtResource("21_cacfg")
+view_model_config = ExtResource("19_vmcfg")
+
 [node name="Audio" type="Node" parent="."]
 script = ExtResource("6_audio")
 slide_stream = ExtResource("7_slide")
@@ -48,7 +73,7 @@ script = ExtResource("13_dbg")
 [node name="Hud" type="CanvasLayer" parent="."]
 layer = 10
 
-[node name="Crosshair" type="Control" parent="Hud"]
+[node name="ScopeOverlay" type="Control" parent="Hud"]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -56,7 +81,63 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-script = ExtResource("10_cross")
+script = ExtResource("25_scope")
+config = ExtResource("24_hudcfg")
+
+[node name="Reticle" type="Control" parent="Hud"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("10_reticle")
+config = ExtResource("24_hudcfg")
+
+[node name="HitMarker" type="Control" parent="Hud"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("26_hit")
+config = ExtResource("24_hudcfg")
+
+[node name="DamageIndicator" type="Control" parent="Hud"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("27_dmg")
+config = ExtResource("24_hudcfg")
+
+[node name="HealthBar" type="Control" parent="Hud"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("28_health")
+config = ExtResource("24_hudcfg")
+
+[node name="WeaponStatus" type="Control" parent="Hud"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("29_status")
+config = ExtResource("24_hudcfg")
 
 [node name="TouchControls" parent="Hud" instance=ExtResource("11_touch")]
 

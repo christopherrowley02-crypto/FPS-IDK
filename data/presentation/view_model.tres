@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="ViewModelConfig" format=3]
+
+[ext_resource type="Script" path="res://src/presentation/weapons/view_model_config.gd" id="1_vm"]
+[ext_resource type="Script" path="res://src/presentation/weapons/weapon_visuals.gd" id="2_wv"]
+[ext_resource type="Resource" path="res://data/weapons/visuals/mk4.tres" id="3_mk4"]
+[ext_resource type="Resource" path="res://data/weapons/visuals/h5.tres" id="4_h5"]
+[ext_resource type="Resource" path="res://data/weapons/visuals/r700.tres" id="5_r700"]
+
+[resource]
+script = ExtResource("1_vm")
+weapons = Array[ExtResource("2_wv")]([ExtResource("3_mk4"), ExtResource("4_h5"), ExtResource("5_r700")])
+spring_stiffness = 400.0
+spring_damping = 26.0
+look_sway_per_dps = 0.012
+look_sway_max_deg = 4.0
+look_sway_rate = 10.0
+ads_motion_scale = 0.15
+bob_amount = Vector2(0.012, 0.01)
+bob_full_speed = 5.0
+bob_cycles_per_metre = 0.6
+bob_rate = 8.0
+strafe_tilt_deg = 3.0
+strafe_full_speed = 5.0
+tilt_rate = 8.0
+landing_min_speed = 4.0
+landing_dip_per_speed = 0.008
+landing_max_dip = 0.05
+landing_recover_rate = 8.0
+sprint_position = Vector3(-0.03, -0.03, 0.03)
+sprint_rotation_deg = Vector3(-10, 25, 8)
+tactical_position = Vector3(-0.04, 0.05, 0.02)
+tactical_rotation_deg = Vector3(55, 10, -20)
+slide_position = Vector3(-0.03, 0, 0)
+slide_rotation_deg = Vector3(0, 0, 18)
+reload_position = Vector3(0, -0.05, 0.03)
+reload_rotation_deg = Vector3(12, 0, 25)
+lowered_position = Vector3(0, -0.25, 0.05)
+lowered_rotation_deg = Vector3(-35, 0, 0)
+pose_rate = 10.0
+sprint_bob_scale = 1.8
+wall_check_length = 0.65
+wall_pull_position = Vector3(0, -0.03, 0.18)
+wall_pull_rotation_deg = Vector3(25, 15, 0)
+wall_rate = 12.0
+flash_time = 0.045

@@ -127,14 +127,7 @@ func release_all() -> void:
 
 ## The safe area in this control's coordinates.
 func safe_rect() -> Rect2:
-	var full: Rect2 = Rect2(Vector2.ZERO, size)
-	if not InputDeviceTracker.is_touch_platform():
-		return full
-	var window_safe: Rect2i = DisplayServer.get_display_safe_area()
-	var to_canvas: Transform2D = get_viewport().get_final_transform().affine_inverse()
-	var screen_origin: Vector2i = DisplayServer.window_get_position()
-	var safe: Rect2 = to_canvas * Rect2(Vector2(window_safe.position - screen_origin), Vector2(window_safe.size))
-	return full.intersection(safe) if full.intersects(safe) else full
+	return SafeArea.rect(self)
 
 
 ## Size unit: the safe area's height, in pixels.

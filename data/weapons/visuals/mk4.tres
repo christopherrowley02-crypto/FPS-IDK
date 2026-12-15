@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="WeaponVisuals" format=3]
+
+[ext_resource type="Script" path="res://src/presentation/weapons/weapon_visuals.gd" id="1_vis"]
+[ext_resource type="PackedScene" path="res://assets/weapons/placeholder/mk4.tscn" id="2_model"]
+[ext_resource type="AudioStream" path="res://assets/audio/placeholder/shot_mk4.wav" id="3_shot"]
+[ext_resource type="AudioStream" path="res://assets/audio/placeholder/mag_out.wav" id="4_out"]
+[ext_resource type="AudioStream" path="res://assets/audio/placeholder/mag_in.wav" id="5_in"]
+[ext_resource type="AudioStream" path="res://assets/audio/placeholder/weapon_raise.wav" id="6_raise"]
+[ext_resource type="AudioStream" path="res://assets/audio/placeholder/dry_fire.wav" id="7_dry"]
+
+[resource]
+script = ExtResource("1_vis")
+weapon_id = &"mk4"
+view_scene = ExtResource("2_model")
+hip_position = Vector3(0.15, -0.165, -0.36)
+hip_rotation_deg = Vector3(0, 2.0, -2.0)
+ads_eye_distance = 0.2
+scope_overlay = false
+scope_from_aim = 1.0
+magazine_drop = 0.25
+kick_back = 0.9
+kick_pitch = 60.0
+kick_yaw = 25.0
+kick_roll = 40.0
+ads_kick_scale = 0.45
+camera_roll_deg = 0.35
+flash_size = 0.14
+shot_rumble = Vector3(0.25, 0.1, 0.05)
+shot_sound = ExtResource("3_shot")
+mag_out_sound = ExtResource("4_out")
+mag_in_sound = ExtResource("5_in")
+raise_sound = ExtResource("6_raise")
+dry_fire_sound = ExtResource("7_dry")
