@@ -5,6 +5,10 @@ extends Resource
 
 enum ResponseCurve { LINEAR, STANDARD, DYNAMIC }
 enum GyroMode { OFF, ADS_ONLY, ALWAYS }
+## Touch firing (SPEC §8): the fire button fires; the fire button also aims down
+## sights while held; or the weapon fires by itself while an enemy is under the
+## crosshair (the fire buttons still work).
+enum TouchFireMode { MANUAL, ADS_ON_FIRE, AUTO }
 
 @export_group("Mouse")
 ## Degrees of turn per screen pixel of mouse movement (not scaled by window size).
@@ -15,6 +19,9 @@ enum GyroMode { OFF, ADS_ONLY, ALWAYS }
 ## Degrees of turn for a look drag across the full screen height.
 @export var touch_degrees_per_screen_height: float = 0.0
 @export var touch_ads_multiplier: float = 0.0
+@export var touch_fire_mode: TouchFireMode = TouchFireMode.MANUAL
+## Show the optional second fire button on the left.
+@export var touch_left_fire: bool = false
 
 @export_group("Gyro")
 @export var gyro_mode: GyroMode = GyroMode.OFF

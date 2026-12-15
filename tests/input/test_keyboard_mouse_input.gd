@@ -60,8 +60,25 @@ func test_buttons_hold_and_latch() -> void:
 	rmb.device = InputEvent.DEVICE_ID_MOUSE
 	rmb.button_index = MOUSE_BUTTON_RIGHT
 	rmb.pressed = true
+	assert_false(_kbm.handle_event(rmb, _settings, 1.0, 0.0), "mouse buttons do nothing until the mouse is captured")
+	assert_eq(_kbm.held & PlayerInput.ADS, 0)
+	_kbm.mouse_captured = true
 	assert_true(_kbm.handle_event(rmb, _settings, 1.0, 0.0))
 	assert_eq(_kbm.held & PlayerInput.ADS, PlayerInput.ADS, "right mouse button aims")
+	var lmb: InputEventMouseButton = InputEventMouseButton.new()
+	lmb.device = InputEvent.DEVICE_ID_MOUSE
+	lmb.button_index = MOUSE_BUTTON_LEFT
+	lmb.pressed = true
+	assert_true(_kbm.handle_event(lmb, _settings, 1.0, 0.0))
+	assert_eq(_kbm.held & PlayerInput.FIRE, PlayerInput.FIRE, "left mouse button fires")
+	_kbm.release_mouse_buttons()
+	assert_eq(_kbm.held & (PlayerInput.FIRE | PlayerInput.ADS), 0, "releasing the mouse lets go of its buttons")
+	_key(KEY_R, true)
+	assert_eq(_kbm.latched & PlayerInput.RELOAD, PlayerInput.RELOAD, "R reloads")
+	_key(KEY_R, false)
+	_key(KEY_Q, true)
+	assert_eq(_kbm.latched & PlayerInput.SWAP, PlayerInput.SWAP, "Q swaps")
+	_key(KEY_Q, false)
 
 
 func test_shift_double_tap_requests_tactical_sprint() -> void:

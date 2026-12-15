@@ -2,7 +2,7 @@ class_name ControllerInput
 extends InputSource
 ## A gamepad through a ControllerLayout preset. The left stick moves, the right stick
 ## looks (deadzones, response curve, separate horizontal / vertical / ADS speeds),
-## triggers count as pressed past trigger_threshold. Sprint is a click: it stays
+## triggers count as pressed past trigger_threshold (ADS and fire). Sprint is a click: it stays
 ## engaged until the stick is released or pulled back, and a click while already
 ## sprinting asks for a tactical sprint.
 
@@ -10,6 +10,9 @@ const BUTTON_BITS: Dictionary[StringName, int] = {
 	&"jump": PlayerInput.JUMP,
 	&"crouch": PlayerInput.CROUCH,
 	&"ads": PlayerInput.ADS,
+	&"fire": PlayerInput.FIRE,
+	&"reload": PlayerInput.RELOAD,
+	&"swap": PlayerInput.SWAP,
 }
 
 var layout: ControllerLayout
@@ -87,7 +90,5 @@ func disconnect_device() -> void:
 ## Nothing held, sprint not engaged, triggers read afresh (layout changes, menus).
 func reset() -> void:
 	super.reset()
-	sprint_engaged = false
-	_trigger_down.clear()
 	sprint_engaged = false
 	_trigger_down.clear()

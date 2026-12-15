@@ -113,6 +113,7 @@ func edit(settings_store: UserSettings, edit_slot: int) -> void:
 	UserSettings.copy_resource(store.touch_layouts[slot], working)
 	selected = &""
 	show()
+	preview.settings_source = store.input
 	preview.set_touch_layout(working)
 	_sync_controls()
 	(_toolbar.find_child("Save", true, false) as Button).grab_focus()
@@ -156,7 +157,7 @@ func _input(event: InputEvent) -> void:
 func element_at(pos: Vector2) -> StringName:
 	var best: StringName = &""
 	var best_distance: float = INF
-	for action: StringName in working.buttons:
+	for action: StringName in preview.active_buttons():
 		var d: float = pos.distance_to(preview.button_center(action))
 		if d <= preview.button_radius(action) + working.button_hit_slop * preview.unit() and d < best_distance:
 			best = action

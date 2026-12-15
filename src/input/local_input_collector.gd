@@ -109,6 +109,8 @@ func set_suspended(value: bool) -> void:
 
 func set_mouse_captured(captured: bool) -> void:
 	keyboard_mouse.mouse_captured = captured
+	if not captured:
+		keyboard_mouse.release_mouse_buttons()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if captured else Input.MOUSE_MODE_VISIBLE
 
 

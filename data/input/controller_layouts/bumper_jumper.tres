@@ -8,8 +8,11 @@ display_name = "Bumper Jumper"
 buttons = Dictionary[StringName, int]({
 &"crouch": 1,
 &"jump": 9,
-&"sprint": 7
+&"reload": 2,
+&"sprint": 7,
+&"swap": 3
 })
 triggers = Dictionary[StringName, int]({
-&"ads": 4
+&"ads": 4,
+&"fire": 5
 })

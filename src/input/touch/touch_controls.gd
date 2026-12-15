@@ -2,8 +2,13 @@ class_name TouchControls
 extends Control
 ## The touch HUD (SPEC §8): a floating left stick with push-up sprint lock, a look
 ## area on the right and round buttons. Every finger is tracked separately, so
-## moving, looking and pressing buttons work together. Combat buttons (fire, reload,
-## swap, gadgets, plant/defuse) arrive with the features they drive.
+## moving, looking, firing and sliding work together. A finger on a fire button also
+## aims: dragging it turns the view like the look area. Gadget and plant/defuse
+## buttons arrive with the features they drive.
+##
+## Fire modes (InputSettings.touch_fire_mode): manual; ADS-on-fire (holding fire also
+## aims down sights); auto-fire (fires while auto_fire_probe reports an enemy under
+## the crosshair; the fire buttons still work). The left fire button is optional.
 ##
 ## Sprint lock: push the stick up past the lock marker to sprint hands-free; flick
 ## into the marker again while sprinting for a tactical sprint; pull the stick down
@@ -15,11 +20,19 @@ const BUTTON_BITS: Dictionary[StringName, int] = {
 	&"jump": PlayerInput.JUMP,
 	&"crouch": PlayerInput.CROUCH,
 	&"ads": PlayerInput.ADS,
+	&"fire": PlayerInput.FIRE,
+	&"fire_left": PlayerInput.FIRE,
+	&"reload": PlayerInput.RELOAD,
+	&"swap": PlayerInput.SWAP,
 }
 ## Buttons that toggle instead of acting while held.
 const TOGGLES: Array[StringName] = [&"ads"]
+const FIRE_BUTTONS: Array[StringName] = [&"fire", &"fire_left"]
+## Optional button, shown when InputSettings.touch_left_fire is on.
+const LEFT_FIRE: StringName = &"fire_left"
 ## Text for a button with no icon.
-const LABELS: Dictionary[StringName, String] = {&"jump": "JUMP", &"crouch": "CROUCH", &"ads": "ADS"}
+const LABELS: Dictionary[StringName, String] = {&"jump": "JUMP", &"crouch": "CROUCH", &"ads": "ADS",
+		&"fire": "FIRE", &"fire_left": "FIRE", &"reload": "RELOAD", &"swap": "SWAP"}
 const STICK: StringName = &"_stick"
 const LOOK: StringName = &"_look"
 ## Icon key for the sprint-lock marker above the stick.
@@ -32,7 +45,12 @@ const SPRINT_LOCK_ICON: StringName = &"_sprint_lock"
 @export var preview: bool = false
 
 var collector: LocalInputCollector
+## Settings to use without a collector (the HUD editor's preview).
+var settings_source: InputSettings
+## Returns true while an enemy is under the crosshair (auto-fire). Set by the player rig.
+var auto_fire_probe: Callable
 var source: InputSource = InputSource.new()
+var auto_firing: bool = false
 var sprint_locked: bool = false
 ## Finger index -> role (an action, STICK or LOOK).
 var _fingers: Dictionary[int, StringName] = {}
@@ -98,6 +116,7 @@ func _on_visibility_changed() -> void:
 func release_all() -> void:
 	_fingers.clear()
 	_toggled.clear()
+	auto_firing = false
 	_stick_offset = Vector2.ZERO
 	_set_sprint_lock(false)
 	source.reset()
@@ -148,8 +167,23 @@ func stick_radius_px() -> float:
 	return touch_layout.stick_radius * unit()
 
 
-func _button_at(pos: Vector2) -> StringName:
+func settings() -> InputSettings:
+	return collector.settings if collector != null else settings_source
+
+
+## Buttons shown and pressable (the layout minus switched-off optional buttons).
+func active_buttons() -> Array[StringName]:
+	var list: Array[StringName] = []
+	var s: InputSettings = settings()
 	for action: StringName in touch_layout.buttons:
+		if action == LEFT_FIRE and s != null and not s.touch_left_fire:
+			continue
+		list.append(action)
+	return list
+
+
+func _button_at(pos: Vector2) -> StringName:
+	for action: StringName in active_buttons():
 		var reach: float = button_radius(action) + touch_layout.button_hit_slop * unit()
 		if pos.distance_to(button_center(action)) <= reach:
 			return action
@@ -220,7 +254,7 @@ func _touch_drag(index: int, pos: Vector2, relative: Vector2) -> void:
 		_stick_offset = pos - _stick_base
 		_update_stick()
 		queue_redraw()
-	elif role == LOOK and collector != null:
+	elif (role == LOOK or FIRE_BUTTONS.has(role)) and collector != null:
 		var settings: InputSettings = collector.settings
 		var scale: float = deg_to_rad(settings.touch_degrees_per_screen_height) / unit()
 		if collector.is_ads():
@@ -236,6 +270,8 @@ func _touch_up(index: int) -> void:
 		_stick_offset = Vector2.ZERO
 		_in_lock_zone = false
 		_update_stick()
+	elif FIRE_BUTTONS.has(role):
+		_sync_fire()
 	elif BUTTON_BITS.has(role) and not TOGGLES.has(role):
 		source.release(BUTTON_BITS[role])
 	queue_redraw()
@@ -243,7 +279,10 @@ func _touch_up(index: int) -> void:
 
 func _press_button(action: StringName) -> void:
 	var bit: int = BUTTON_BITS[action]
-	if TOGGLES.has(action):
+	if FIRE_BUTTONS.has(action):
+		source.press(PlayerInput.FIRE)
+		_sync_fire()
+	elif TOGGLES.has(action):
 		var on: bool = not _toggled.get(action, false)
 		_toggled[action] = on
 		if on:
@@ -256,6 +295,43 @@ func _press_button(action: StringName) -> void:
 
 func is_toggled(action: StringName) -> bool:
 	return _toggled.get(action, false)
+
+
+func _fire_finger_down() -> bool:
+	for role: StringName in _fingers.values():
+		if FIRE_BUTTONS.has(role):
+			return true
+	return false
+
+
+## FIRE is held while a finger is on a fire button or auto-fire has a target; in
+## ADS-on-fire mode a fire finger holds ADS too (on top of the ADS toggle).
+func _sync_fire() -> void:
+	var finger: bool = _fire_finger_down()
+	if finger or auto_firing:
+		source.held |= PlayerInput.FIRE
+	else:
+		source.release(PlayerInput.FIRE)
+	var s: InputSettings = settings()
+	var ads_on_fire: bool = s != null and s.touch_fire_mode == InputSettings.TouchFireMode.ADS_ON_FIRE
+	if (ads_on_fire and finger) or is_toggled(&"ads"):
+		if source.held & PlayerInput.ADS == 0:
+			source.press(PlayerInput.ADS)
+	else:
+		source.release(PlayerInput.ADS)
+
+
+func _process(_delta: float) -> void:
+	var s: InputSettings = settings()
+	var want: bool = false
+	if s != null and s.touch_fire_mode == InputSettings.TouchFireMode.AUTO and visible and not preview \
+			and not _is_suspended() and auto_fire_probe.is_valid():
+		want = auto_fire_probe.call()
+	if want != auto_firing:
+		auto_firing = want
+		if want:
+			source.press(PlayerInput.FIRE)
+		_sync_fire()
 
 
 func _update_stick() -> void:
@@ -304,7 +380,7 @@ func _set_sprint_lock(locked: bool) -> void:
 
 func _draw() -> void:
 	var alpha: float = touch_layout.opacity
-	for action: StringName in touch_layout.buttons:
+	for action: StringName in active_buttons():
 		var lit: bool = _fingers.values().has(action) or is_toggled(action)
 		draw_button(action, button_center(action), button_radius(action), alpha, lit)
 	var held: bool = _fingers.values().has(STICK)

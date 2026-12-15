@@ -6,6 +6,9 @@
 [ext_resource type="Texture2D" path="res://assets/ui/touch/crouch.svg" id="4_u0ogl"]
 [ext_resource type="Texture2D" path="res://assets/ui/touch/ads.svg" id="5_kf0ft"]
 [ext_resource type="Texture2D" path="res://assets/ui/touch/sprint_lock.svg" id="6_nkwyg"]
+[ext_resource type="Texture2D" path="res://assets/ui/touch/fire.svg" id="7_fire"]
+[ext_resource type="Texture2D" path="res://assets/ui/touch/reload.svg" id="8_reload"]
+[ext_resource type="Texture2D" path="res://assets/ui/touch/swap.svg" id="9_swap"]
 
 [node name="TouchControls" type="Control" unique_id=272951576]
 layout_mode = 3
@@ -16,5 +19,9 @@ icons = Dictionary[StringName, Texture2D]({
 &"_sprint_lock": ExtResource("6_nkwyg"),
 &"ads": ExtResource("5_kf0ft"),
 &"crouch": ExtResource("4_u0ogl"),
-&"jump": ExtResource("3_mjw1n")
+&"fire": ExtResource("7_fire"),
+&"fire_left": ExtResource("7_fire"),
+&"jump": ExtResource("3_mjw1n"),
+&"reload": ExtResource("8_reload"),
+&"swap": ExtResource("9_swap")
 })

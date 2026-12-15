@@ -12,7 +12,11 @@ look_zone_min_x = 0.42
 buttons = Dictionary[StringName, Vector3]({
 &"ads": Vector3(0.79, 0.4, 0.062),
 &"crouch": Vector3(0.86, 0.86, 0.068),
-&"jump": Vector3(0.915, 0.6, 0.075)
+&"fire": Vector3(0.77, 0.64, 0.085),
+&"fire_left": Vector3(0.09, 0.2, 0.06),
+&"jump": Vector3(0.915, 0.6, 0.075),
+&"reload": Vector3(0.7, 0.88, 0.05),
+&"swap": Vector3(0.6, 0.9, 0.05)
 })
 button_hit_slop = 0.02
 opacity = 0.75

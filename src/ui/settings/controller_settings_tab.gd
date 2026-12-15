@@ -5,10 +5,13 @@ extends VBoxContainer
 ## so every action stays bound. Start is reserved for menus and cancels a binding.
 
 const ACTION_NAMES: Dictionary[StringName, String] = {
+	&"fire": "Fire",
+	&"ads": "Aim down sights",
 	&"jump": "Jump · mantle",
 	&"crouch": "Crouch · slide",
 	&"sprint": "Sprint · tactical sprint",
-	&"ads": "Aim down sights",
+	&"reload": "Reload",
+	&"swap": "Swap weapon",
 }
 ## Trigger travel that counts as choosing a trigger while binding.
 const TRIGGER_PICK: float = 0.6

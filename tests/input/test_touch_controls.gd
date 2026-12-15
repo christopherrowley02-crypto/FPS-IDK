@@ -202,6 +202,107 @@ func test_move_look_and_crouch_at_the_same_time() -> void:
 	assert_eq(cmd.buttons & PlayerInput.CROUCH, PlayerInput.CROUCH, "crouching")
 
 
+func test_fire_button_fires_and_drags_to_aim() -> void:
+	var fire: Vector2 = _t.button_center(&"fire")
+	_down(0, fire)
+	await _flush()
+	assert_eq(_cmd().buttons & PlayerInput.FIRE, PlayerInput.FIRE, "holding fire fires")
+	_drag(0, fire, fire + Vector2(40, 0))
+	await _flush()
+	var cmd: PlayerInput = _cmd()
+	assert_true(cmd.yaw < 0.0, "dragging the fire button turns the view")
+	assert_eq(cmd.buttons & PlayerInput.FIRE, PlayerInput.FIRE, "and keeps firing")
+	assert_eq(cmd.buttons & PlayerInput.ADS, 0, "manual mode does not aim")
+	_up(0, fire + Vector2(40, 0))
+	await _flush()
+	assert_eq(_cmd().buttons & PlayerInput.FIRE, 0, "lifting stops")
+
+
+func test_reload_and_swap_buttons() -> void:
+	for action: StringName in [&"reload", &"swap"]:
+		var at: Vector2 = _t.button_center(action)
+		_down(0, at)
+		_up(0, at)
+		await _flush()
+		var bit: int = TouchControls.BUTTON_BITS[action]
+		assert_eq(_cmd().buttons & bit, bit, "a tap on %s reaches the next tick" % action)
+
+
+func test_ads_on_fire_mode() -> void:
+	_c.settings.touch_fire_mode = InputSettings.TouchFireMode.ADS_ON_FIRE
+	var fire: Vector2 = _t.button_center(&"fire")
+	_down(0, fire)
+	await _flush()
+	assert_eq(_cmd().buttons & (PlayerInput.FIRE | PlayerInput.ADS), PlayerInput.FIRE | PlayerInput.ADS,
+			"fire also aims")
+	_up(0, fire)
+	await _flush()
+	assert_eq(_cmd().buttons & (PlayerInput.FIRE | PlayerInput.ADS), 0, "lifting lowers the sights")
+	var ads: Vector2 = _t.button_center(&"ads")
+	_down(1, ads)
+	_up(1, ads)
+	_down(0, fire)
+	_up(0, fire)
+	await _flush()
+	assert_eq(_cmd().buttons & PlayerInput.ADS, PlayerInput.ADS, "the ADS toggle stays on after firing")
+
+
+func test_auto_fire_fires_while_a_target_is_under_the_crosshair() -> void:
+	var on_target: Array[bool] = [false]
+	_t.auto_fire_probe = func() -> bool: return on_target[0]
+	_c.settings.touch_fire_mode = InputSettings.TouchFireMode.AUTO
+	var q: Vector2 = _look_start()
+	_down(0, q)  # touch is the device in use: the HUD shows
+	_up(0, q)
+	await _flush()
+	assert_eq(_cmd().buttons & PlayerInput.FIRE, 0)
+	on_target[0] = true
+	await _flush()
+	assert_true(_t.auto_firing)
+	assert_eq(_cmd().buttons & PlayerInput.FIRE, PlayerInput.FIRE, "fires on target")
+	on_target[0] = false
+	await _flush()
+	assert_eq(_cmd().buttons & PlayerInput.FIRE, 0, "stops off target")
+	_c.settings.touch_fire_mode = InputSettings.TouchFireMode.MANUAL
+	on_target[0] = true
+	await _flush()
+	assert_eq(_cmd().buttons & PlayerInput.FIRE, 0, "only in auto-fire mode")
+
+
+func test_left_fire_button_is_optional() -> void:
+	var left: Vector2 = _t.button_center(TouchControls.LEFT_FIRE)
+	assert_true(_t.active_buttons().has(TouchControls.LEFT_FIRE))
+	_down(0, left)
+	await _flush()
+	assert_eq(_cmd().buttons & PlayerInput.FIRE, PlayerInput.FIRE, "the left fire button fires")
+	_up(0, left)
+	await _flush()
+	_c.settings.touch_left_fire = false
+	assert_false(_t.active_buttons().has(TouchControls.LEFT_FIRE), "switched off")
+	_down(0, left)
+	await _flush()
+	assert_eq(_cmd().buttons & PlayerInput.FIRE, 0, "and gone")
+
+
+func test_move_look_fire_and_slide_at_the_same_time() -> void:
+	var p: Vector2 = _stick_start()
+	var q: Vector2 = _look_start()
+	var fire: Vector2 = _t.button_center(&"fire")
+	var crouch: Vector2 = _t.button_center(&"crouch")
+	_down(0, p)
+	_down(1, q)
+	_down(2, fire)
+	_down(3, crouch)
+	_drag(0, p, p + Vector2(0, -_t.stick_radius_px()))
+	_drag(1, q, q + Vector2(-50, 0))
+	await _flush()
+	var cmd: PlayerInput = _cmd()
+	assert_near(cmd.move.y, 1.0, 1e-4, "moving")
+	assert_true(cmd.yaw > 0.0, "looking left")
+	assert_eq(cmd.buttons & (PlayerInput.FIRE | PlayerInput.CROUCH), PlayerInput.FIRE | PlayerInput.CROUCH,
+			"firing and crouching")
+
+
 func test_touches_on_menus_are_ignored() -> void:
 	var blocker: Control = Control.new()
 	blocker.add_to_group(&"touch_blockers")

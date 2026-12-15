@@ -58,11 +58,16 @@ func test_preset_differences() -> void:
 	var bumper: ControllerLayout = _layout("bumper_jumper.tres")
 	assert_eq(bumper.display_name, "Bumper Jumper")
 	assert_eq(bumper.buttons[&"jump"], JOY_BUTTON_LEFT_SHOULDER, "Bumper Jumper: jump on LB")
+	for layout: ControllerLayout in [_layout("default.tres"), tactical, bumper]:
+		for action: StringName in ControllerLayout.ACTIONS:
+			assert_true(layout.is_bound(action), "%s binds %s" % [layout.display_name, action])
+		assert_eq(layout.triggers[&"fire"], JOY_AXIS_TRIGGER_RIGHT, "%s fires on RT" % layout.display_name)
+		assert_eq(layout.triggers[&"ads"], JOY_AXIS_TRIGGER_LEFT, "%s aims on LT" % layout.display_name)
 
 
 func test_touch_layout_fits_and_does_not_overlap() -> void:
 	assert_not_null(_touch)
-	for action: StringName in [&"jump", &"crouch", &"ads"]:
+	for action: StringName in [&"jump", &"crouch", &"ads", &"fire", &"fire_left", &"reload", &"swap"]:
 		assert_true(_touch.buttons.has(action), "touch button %s" % action)
 	var aspect: float = 1280.0 / 720.0
 	var actions: Array[StringName] = _touch.buttons.keys()
@@ -71,7 +76,11 @@ func test_touch_layout_fits_and_does_not_overlap() -> void:
 		assert_between(a.x, 0.0, 1.0)
 		assert_between(a.y, 0.0, 1.0)
 		var a_px: Vector2 = Vector2(a.x * aspect, a.y)
-		assert_true(a.x * aspect - a.z >= _touch.look_zone_min_x * aspect, "%s is in the right-hand area" % actions[i])
+		if actions[i] == TouchControls.LEFT_FIRE:
+			assert_true(a.x * aspect + a.z <= _touch.look_zone_min_x * aspect, "the left fire button is on the left")
+			assert_true(a.y + a.z <= _touch.stick_zone.position.y, "above the stick zone")
+		else:
+			assert_true(a.x * aspect - a.z >= _touch.look_zone_min_x * aspect, "%s is in the right-hand area" % actions[i])
 		for j: int in range(i + 1, actions.size()):
 			var b: Vector3 = _touch.buttons[actions[j]]
 			var gap: float = a_px.distance_to(Vector2(b.x * aspect, b.y)) - a.z - b.z

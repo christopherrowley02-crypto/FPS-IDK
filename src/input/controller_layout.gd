@@ -1,9 +1,12 @@
 class_name ControllerLayout
 extends Resource
 ## A controller preset: which button or trigger performs each action. Remapping
-## edits these dictionaries. Actions: &"jump", &"crouch", &"sprint", &"ads".
+## edits these dictionaries.
 
-const ACTIONS: Array[StringName] = [&"jump", &"crouch", &"sprint", &"ads"]
+const ACTIONS: Array[StringName] = [&"fire", &"ads", &"jump", &"crouch", &"sprint", &"reload", &"swap"]
+## Actions added after bindings were first saved (Milestone 2). Older files lack them;
+## loading gives them their default input.
+const ADDED_LATER: Array[StringName] = [&"fire", &"reload", &"swap"]
 
 @export var display_name: String = ""
 ## Action -> JoyButton.

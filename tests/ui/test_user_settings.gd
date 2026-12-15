@@ -84,6 +84,27 @@ func test_damaged_or_partial_files_fall_back_to_defaults() -> void:
 	other.free()
 
 
+func test_bindings_saved_before_weapons_existed_still_load() -> void:
+	var cfg: ConfigFile = ConfigFile.new()
+	cfg.set_value("controller", "buttons", {&"jump": JOY_BUTTON_RIGHT_STICK, &"crouch": JOY_BUTTON_B,
+			&"sprint": JOY_BUTTON_LEFT_STICK})
+	cfg.set_value("controller", "triggers", {&"ads": JOY_AXIS_TRIGGER_LEFT})
+	cfg.save(TEMP_PATH)
+	var other: UserSettings = _reloaded()
+	assert_eq(other.controller_layout.buttons[&"jump"], JOY_BUTTON_RIGHT_STICK, "the player's binding is kept")
+	assert_eq(other.controller_layout.triggers[&"fire"], JOY_AXIS_TRIGGER_RIGHT, "new actions get their defaults")
+	assert_eq(other.controller_layout.buttons[&"reload"], JOY_BUTTON_X)
+	assert_eq(other.controller_layout.buttons[&"swap"], JOY_BUTTON_Y)
+	other.free()
+	# A new action whose default input the player already used: the file is not trusted.
+	cfg.set_value("controller", "buttons", {&"jump": JOY_BUTTON_X, &"crouch": JOY_BUTTON_B,
+			&"sprint": JOY_BUTTON_LEFT_STICK})
+	cfg.save(TEMP_PATH)
+	other = _reloaded()
+	assert_eq(other.controller_layout_name(), "Default")
+	other.free()
+
+
 func test_binding_a_used_input_swaps_the_two_actions() -> void:
 	var layout: ControllerLayout = _store.controller_layout
 	var crouch_button: int = layout.buttons[&"crouch"]

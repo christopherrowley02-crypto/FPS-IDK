@@ -33,14 +33,35 @@ func _ready() -> void:
 		touch.set_touch_layout(store.touch_layout())
 		store.touch_layout_changed.connect(func() -> void: touch.set_touch_layout(store.touch_layout()))
 		store.controller_layout_changed.connect(controls_help.refresh)
+		store.input_changed.connect(touch.release_all)
 	camera.attach(body, input)
 	audio.attach(body)
 	rumble.attach(body, input.settings)
 	touch.set_collector(input)
+	touch.auto_fire_probe = enemy_under_crosshair
 	controls_help.collector = input
 	controls_help.refresh()
 	debug_lines.body = body
 	debug_lines.collector = input
+
+
+## True if a living target's hit zone is under the crosshair, within the weapon's
+## range and not behind level geometry (touch auto-fire). Teams arrive with the match
+## in Milestone 3; until then every other soldier and range target counts.
+func enemy_under_crosshair() -> bool:
+	var w: WeaponConfig = combat.weapon()
+	if w == null or not health.alive:
+		return false
+	var from: Vector3 = camera.global_position
+	var to: Vector3 = from - camera.global_basis.z * w.max_range
+	var exclude: Array[RID] = [body.get_rid()]
+	exclude.append_array(combat.hitboxes.rids())
+	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, to,
+			PhysicsLayers.WORLD | PhysicsLayers.HITBOXES, exclude)
+	query.collide_with_areas = true
+	var hit: Dictionary = body.get_world_3d().direct_space_state.intersect_ray(query)
+	var box: Hitbox = hit.get("collider") as Hitbox if not hit.is_empty() else null
+	return box != null and box.health != null and box.health.alive and box.health != health
 
 
 ## Places the player now. Only for level setup, before the simulation runs.

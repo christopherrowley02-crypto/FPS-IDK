@@ -239,8 +239,20 @@ func _load_bindings(cfg: ConfigFile) -> void:
 		if ControllerLayout.ACTIONS.has(action) and index is int and is_bindable_trigger(index):
 			loaded.triggers[action] = index
 	for action: StringName in ControllerLayout.ACTIONS:
-		if not loaded.is_bound(action):
-			return  # incomplete or damaged: keep the default preset
+		if loaded.is_bound(action):
+			continue
+		# Saved before this action existed: give it the default preset's input if that
+		# is still free. Otherwise the file is incomplete or damaged: keep the defaults.
+		if not ControllerLayout.ADDED_LATER.has(action):
+			return
+		var button: int = int(PRESETS[0].buttons.get(action, -1))
+		var trigger: int = int(PRESETS[0].triggers.get(action, -1))
+		if button >= 0 and loaded.action_for_button(button) == &"":
+			loaded.buttons[action] = button
+		elif trigger >= 0 and loaded.action_for_trigger(trigger) == &"":
+			loaded.triggers[action] = trigger
+		else:
+			return
 	controller_layout.buttons.assign(loaded.buttons)
 	controller_layout.triggers.assign(loaded.triggers)
 	controller_layout.display_name = controller_layout_name()

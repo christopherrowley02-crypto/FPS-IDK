@@ -8,8 +8,11 @@ display_name = "Tactical"
 buttons = Dictionary[StringName, int]({
 &"crouch": 8,
 &"jump": 0,
-&"sprint": 7
+&"reload": 2,
+&"sprint": 7,
+&"swap": 3
 })
 triggers = Dictionary[StringName, int]({
-&"ads": 4
+&"ads": 4,
+&"fire": 5
 })
