@@ -1,7 +1,7 @@
 extends TestCase
 ## The settings menu in the running course, driven by real input events: controller
 ## rebinding (buttons and triggers, Start cancels), LB/RB tabs, back with cancel, look
-## options applied at once, the touch HUD editor (drag, resize, fade, save, cancel,
+## options and sensitivity sliders applied at once, the touch HUD editor (drag, resize, fade, save, cancel,
 ## reset), layout slots, and the touch HUD hiding while a menu holds input.
 
 const COURSE: String = "res://src/levels/test_course/test_course.tscn"
@@ -162,6 +162,55 @@ func test_look_options_apply_to_the_player_at_once() -> void:
 	assert_true(_menu.look_tab.button(&"invert").text.ends_with("On"))
 	_menu.look_tab.button(&"vibration").pressed.emit()
 	assert_false(_player.rumble.settings.vibration_enabled, "rumble follows the toggle")
+
+
+func test_dpad_right_on_a_sensitivity_slider_saves_and_applies() -> void:
+	_open_settings()
+	_menu.show_tab(2)
+	var row: SettingsSlider = _menu.look_tab.slider(&"stick_h")
+	var before: int = _store.input.stick_sens_h
+	row.slider.grab_focus()
+	_pad_button(JOY_BUTTON_DPAD_RIGHT)
+	_pad_button(JOY_BUTTON_DPAD_RIGHT, false)
+	await wait_frames(2)
+	assert_eq(_store.input.stick_sens_h, before + 1, "one step up")
+	assert_eq(_player.input.settings.stick_sens_h, before + 1, "the player's input uses it at once")
+	assert_eq(row.value_text(), "%d" % (before + 1))
+	_pad_button(JOY_BUTTON_DPAD_DOWN)
+	_pad_button(JOY_BUTTON_DPAD_DOWN, false)
+	await wait_frames(2)
+	assert_true(_menu.look_tab.slider(&"stick_v").slider.has_focus(), "d-pad down moves to the next row")
+
+
+func test_look_sliders_show_saved_values_and_order_sections_by_platform() -> void:
+	_store.input.touch_acceleration = 0
+	_store.input.look_inner_deadzone = 0.12
+	_open_settings()
+	_menu.show_tab(2)
+	_menu.look_tab.refresh()
+	assert_eq(_menu.look_tab.slider(&"touch_accel").value_text(), "Off", "0 acceleration reads Off")
+	assert_eq(_menu.look_tab.slider(&"look_inner").value_text(), "12%")
+	var titles: PackedStringArray = _menu.look_tab.section_titles()
+	var first: String = "Touch" if InputDeviceTracker.is_touch_platform() else "Mouse"
+	assert_eq(titles[0], first, "the device this platform uses comes first")
+	assert_eq(Array(titles.slice(-2)), ["Zoom (percent of ADS sensitivity)", "General"])
+	_menu.look_tab.slider(&"look_inner").slider.value = 0.2
+	assert_near(_player.input.settings.look_inner_deadzone, 0.2, 1e-6, "dragging a slider applies it")
+
+
+func test_every_tab_gets_the_same_panel_filling_the_safe_area() -> void:
+	_open_settings()
+	var panel: Control = _menu.tabs.get_parent().get_parent() as Control
+	var area: Rect2 = SafeArea.rect(_menu)
+	var first: Rect2 = panel.get_global_rect()
+	assert_true(area.encloses(first), "inside the safe area")
+	assert_near(first.size.y, area.size.y - 2.0 * SettingsMenu.SCREEN_MARGIN, 1.0, "as tall as it allows")
+	_menu.show_tab(2)
+	await wait_frames(1)
+	assert_eq(panel.get_global_rect(), first, "switching tabs keeps the panel")
+	var look: Rect2 = _menu.look_tab.get_global_rect()
+	assert_true(look.end.y > first.end.y - 3.0 * SettingsRows.ROW_HEIGHT,
+			"the Look list reaches down to the Back row")
 
 
 func test_editor_drag_moves_a_button_and_save_updates_the_hud() -> void:

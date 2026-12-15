@@ -72,7 +72,7 @@ tests/             runner/, support/ (MovementWorld, CombatWorld fixtures), unit
                    sim/ (SPEC §3/§4 numbers, Milestone 2 TTK gate), input/, presentation/, levels/, ui/
                    (the runner resets the Settings autoload, memory only, before each test)
 tools/             bootstrap, run_tests, export_android, ttk_table, gen_placeholder_{audio,guns},
-                   screenshot (+ screenshot/: --pose, --weapon, --yaw, --pitch, --press, --after_hurt)
+                   screenshot (+ screenshot/: --pose, --weapon, --yaw, --pitch, --press, --tab, --after_hurt)
 docs/              SPEC, DECISIONS, PROGRESS, PLAYTEST, ASSETS, ASSETS_NEEDED
 ```
 - Sim never references presentation. Presentation reads `body.state` and listens to

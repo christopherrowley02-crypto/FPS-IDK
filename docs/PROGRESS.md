@@ -1,6 +1,6 @@
 # Progress
 
-## Status: Milestone 2 built and tested (gate passed). Next: the sensitivity controls you asked for, then the report.
+## Status: Milestone 2 built and tested (gate passed), plus the sensitivity controls. Waiting for your playtest before Milestone 3.
 
 ### What works (verified by running, 2026-12-15)
 - **Milestone 1** (movement, input, camera, test course) as reported. Since then,
@@ -8,6 +8,10 @@
   - a longer slide (D-030)
   - saved settings and controller remapping (D-031, D-032)
   - the touch HUD editor (D-033) and touch icons (D-034)
+  - sensitivity controls in Settings › Look (D-048): 1–100 horizontal and vertical
+    scales per device, ADS and scope-zoom percents, swipe and stick acceleration
+    (off by default), deadzone and trigger sliders. The settings panel now fills the
+    screen, and the debug overlay steps aside while it is open (D-049).
 - **Weapons sim** (`src/sim/weapons/`, `src/sim/combat/`).
   - Weapons: MK4 Carbine, H-5 and R700 Long, with all values in `data/weapons/`.
   - Firing: fire rate on 60 Hz ticks (D-036), magazines and reserves, tactical and
@@ -36,7 +40,7 @@
   - Distance lane either side of every drop-off; cover lane (wood, metal, concrete).
   - A moving target, the muzzle-check wall, and a return-fire sentry.
   - Targets reset; the TTK readout compares each kill with the table.
-- **Tests: 242 pass headless in about 15 s.**
+- **Tests: 253 pass headless in about 16 s.**
   - **Milestone 2 gate:** every weapon, bracket and zone in the TTK table is measured
     by shooting a dummy with the real simulation. The measured tick count equals the
     table's (`tests/sim/test_weapon_ttk.gd`), so it is within one tick.
@@ -57,12 +61,12 @@
   - box dummies, with no animation
 - **The loopback local server arrives with Milestone 3** (D-028).
 - **Exit warning.** A rare engine warning at exit, when quitting mid-sound (D-047).
-- **Sensitivity controls** (1–100 scales, deadzones, look acceleration): being built
-  now.
+- **Saved look speeds from before the 1–100 scales are not carried over.** Anyone who
+  changed a speed in the earlier test build starts at the new defaults (D-048).
 
 ### Exact next step
-1. Sensitivity controls in Settings › Look (your request from the first playtest).
-2. Report, then stop until you approve Milestone 2's feel (`docs/PLAYTEST.md`).
+Wait for your playtest of Milestone 2 and the sensitivity settings
+(`docs/PLAYTEST.md`). Milestone 3 (loopback server, then ENet) starts only when you say.
 
 ### Resume in a fresh session
 ```bash

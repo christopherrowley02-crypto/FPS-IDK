@@ -205,7 +205,7 @@ func load_saved() -> void:
 			continue
 		var value: Variant = _value(cfg, "input", prop["name"])
 		if value != null and typeof(value) == typeof(input.get(prop["name"])):
-			input.set(prop["name"], value)
+			input.set(prop["name"], _in_range(value, prop))
 	_load_bindings(cfg)
 	for i: int in TOUCH_SLOTS:
 		_load_touch(cfg, "touch_%d" % i, touch_layouts[i])
@@ -220,6 +220,19 @@ func load_saved() -> void:
 ## A saved value, or null if the file does not have it.
 static func _value(cfg: ConfigFile, section: String, key: String) -> Variant:
 	return cfg.get_value(section, key) if cfg.has_section_key(section, key) else null
+
+
+## `value` clamped to the property's export range (a hand-edited or old file cannot
+## set a 1–100 scale to 500), or unchanged if it has none.
+static func _in_range(value: Variant, prop: Dictionary) -> Variant:
+	if int(prop["hint"]) != PROPERTY_HINT_RANGE or not (value is int or value is float):
+		return value
+	var bounds: PackedStringArray = str(prop["hint_string"]).split(",")
+	if bounds.size() < 2:
+		return value
+	if value is int:
+		return clampi(value, int(bounds[0]), int(bounds[1]))
+	return clampf(value, float(bounds[0]), float(bounds[1]))
 
 
 func _load_bindings(cfg: ConfigFile) -> void:

@@ -6,6 +6,7 @@ extends Node
 ## Optional: --pose=hip|ads|fire|hipfire|sprint|reload --weapon=<index> --yaw=<deg>
 ## --pitch=<deg> poses the scene's LocalPlayer with scripted input (PoseDriver).
 ## --press=<id>[,<id>] presses the level's options-menu entries (e.g. return_fire).
+## --tab=<index> then shows that settings tab (with --press=settings; 2 = Look).
 ## --after_hurt=<frames> captures that many frames after the player first takes
 ## damage (or after --frames if that comes first).
 
@@ -46,6 +47,8 @@ func _ready() -> void:
 		else:
 			for id: String in args["press"].split(","):
 				menu.button(StringName(id)).pressed.emit()
+			if args.has("tab"):
+				menu.settings_menu.show_tab(int(args["tab"]))
 
 
 static func _find_menu(node: Node) -> GameMenu:

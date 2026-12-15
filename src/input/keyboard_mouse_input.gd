@@ -24,16 +24,20 @@ var _mouse_bits: int = 0
 var _last_sprint_press: float = -1000.0
 
 
-## Handles one event. `look_scale` multiplies mouse look (ADS); `now` is in seconds.
-## Returns true if the event belonged to this device.
-func handle_event(event: InputEvent, settings: InputSettings, look_scale: float, now: float) -> bool:
+## Handles one event. Mouse look uses the horizontal and vertical sensitivities on
+## `tuning`'s scale, times `look_scale` (ADS); `now` is in seconds. Mouse look has no
+## acceleration: one centimetre of mouse is always the same turn. Returns true if the
+## event belonged to this device.
+func handle_event(event: InputEvent, settings: InputSettings, tuning: LookTuning, look_scale: float,
+		now: float) -> bool:
 	var motion: InputEventMouseMotion = event as InputEventMouseMotion
 	if motion != null:
 		if motion.device == InputEvent.DEVICE_ID_EMULATION or not mouse_captured:
 			return false
-		var rad_per_px: float = deg_to_rad(settings.mouse_degrees_per_pixel) * look_scale
+		var rad_per_px: Vector2 = tuning.scales(settings.mouse_sens_h, settings.mouse_sens_v) \
+				* deg_to_rad(tuning.mouse_degrees_per_pixel) * look_scale
 		var invert: float = -1.0 if settings.invert_y else 1.0
-		look += Vector2(-motion.screen_relative.x, -motion.screen_relative.y * invert) * rad_per_px
+		look += Vector2(-motion.screen_relative.x * rad_per_px.x, -motion.screen_relative.y * invert * rad_per_px.y)
 		return true
 	if event is InputEventMouseButton and (event.device == InputEvent.DEVICE_ID_EMULATION or not mouse_captured):
 		return false

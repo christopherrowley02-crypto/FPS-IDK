@@ -110,3 +110,18 @@ func test_overlay_never_blocks_input() -> void:
 	var label: Control = _overlay.get_node(^"Panel/Text") as Control
 	assert_eq(panel.mouse_filter, Control.MOUSE_FILTER_IGNORE)
 	assert_eq(label.mouse_filter, Control.MOUSE_FILTER_IGNORE)
+
+
+func test_panel_steps_aside_while_a_full_screen_menu_is_shown() -> void:
+	var panel: Control = _overlay.get_node(^"Panel") as Control
+	var menu: Control = Control.new()
+	menu.add_to_group(_overlay.get(&"STEP_ASIDE_GROUP"))
+	add_child(menu)
+	await wait_frames(2)
+	assert_false(panel.visible, "hidden under an open menu")
+	assert_false((_overlay.call(&"panel_rect") as Rect2).has_area(), "nothing for HUD panels to avoid")
+	assert_true(_overlay.call(&"is_overlay_visible"), "the F3 setting itself is unchanged")
+	menu.hide()
+	await wait_frames(2)
+	assert_true(panel.visible, "back once the menu closes")
+	menu.free()

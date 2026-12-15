@@ -2,11 +2,13 @@ extends TestCase
 ## Keyboard and mouse source: WASD, buttons, double-tap tactical sprint, mouse look.
 
 var _settings: InputSettings
+var _tuning: LookTuning
 var _kbm: KeyboardMouseInput
 
 
 func before_all() -> void:
 	_settings = load("res://data/input/input_settings.tres") as InputSettings
+	_tuning = load("res://data/input/look_tuning.tres") as LookTuning
 
 
 func before_each() -> void:
@@ -18,15 +20,16 @@ func _key(code: Key, pressed: bool, now: float = 0.0) -> void:
 	e.device = InputEvent.DEVICE_ID_KEYBOARD
 	e.physical_keycode = code
 	e.pressed = pressed
-	assert_true(_kbm.handle_event(e, _settings, 1.0, now), "key %s handled" % OS.get_keycode_string(code))
+	assert_true(_kbm.handle_event(e, _settings, _tuning, 1.0, now), "key %s handled" % OS.get_keycode_string(code))
 
 
-func _motion(rel: Vector2, device: int = InputEvent.DEVICE_ID_MOUSE, scale: float = 1.0) -> bool:
+func _motion(rel: Vector2, device: int = InputEvent.DEVICE_ID_MOUSE, scale: float = 1.0,
+		settings: InputSettings = null) -> bool:
 	var e: InputEventMouseMotion = InputEventMouseMotion.new()
 	e.device = device
 	e.relative = rel
 	e.screen_relative = rel
-	return _kbm.handle_event(e, _settings, scale, 0.0)
+	return _kbm.handle_event(e, settings if settings != null else _settings, _tuning, scale, 0.0)
 
 
 func test_wasd_moves_with_normalised_diagonals() -> void:
@@ -60,16 +63,16 @@ func test_buttons_hold_and_latch() -> void:
 	rmb.device = InputEvent.DEVICE_ID_MOUSE
 	rmb.button_index = MOUSE_BUTTON_RIGHT
 	rmb.pressed = true
-	assert_false(_kbm.handle_event(rmb, _settings, 1.0, 0.0), "mouse buttons do nothing until the mouse is captured")
+	assert_false(_kbm.handle_event(rmb, _settings, _tuning, 1.0, 0.0), "mouse buttons do nothing until the mouse is captured")
 	assert_eq(_kbm.held & PlayerInput.ADS, 0)
 	_kbm.mouse_captured = true
-	assert_true(_kbm.handle_event(rmb, _settings, 1.0, 0.0))
+	assert_true(_kbm.handle_event(rmb, _settings, _tuning, 1.0, 0.0))
 	assert_eq(_kbm.held & PlayerInput.ADS, PlayerInput.ADS, "right mouse button aims")
 	var lmb: InputEventMouseButton = InputEventMouseButton.new()
 	lmb.device = InputEvent.DEVICE_ID_MOUSE
 	lmb.button_index = MOUSE_BUTTON_LEFT
 	lmb.pressed = true
-	assert_true(_kbm.handle_event(lmb, _settings, 1.0, 0.0))
+	assert_true(_kbm.handle_event(lmb, _settings, _tuning, 1.0, 0.0))
 	assert_eq(_kbm.held & PlayerInput.FIRE, PlayerInput.FIRE, "left mouse button fires")
 	_kbm.release_mouse_buttons()
 	assert_eq(_kbm.held & (PlayerInput.FIRE | PlayerInput.ADS), 0, "releasing the mouse lets go of its buttons")
@@ -99,12 +102,20 @@ func test_mouse_look_only_while_captured() -> void:
 	assert_eq(_kbm.look, Vector2.ZERO)
 	_kbm.mouse_captured = true
 	assert_true(_motion(Vector2(100, -50)))
-	var per_px: float = deg_to_rad(_settings.mouse_degrees_per_pixel)
+	var per_px: float = deg_to_rad(_tuning.mouse_degrees_per_pixel)
+	assert_eq(_settings.mouse_sens_h, _tuning.scale_base, "data default is the base speed")
 	assert_near(_kbm.look.x, -100.0 * per_px, 1e-6, "moving right turns right (yaw down)")
 	assert_near(_kbm.look.y, 50.0 * per_px, 1e-6, "moving up looks up")
 	_kbm.look = Vector2.ZERO
 	_motion(Vector2(100, 0), InputEvent.DEVICE_ID_MOUSE, 0.5)
 	assert_near(_kbm.look.x, -50.0 * per_px, 1e-6, "ADS scale applies")
+	var fast: InputSettings = _settings.duplicate() as InputSettings
+	fast.mouse_sens_h = 100
+	fast.mouse_sens_v = 1
+	_kbm.look = Vector2.ZERO
+	_motion(Vector2(100, -100), InputEvent.DEVICE_ID_MOUSE, 1.0, fast)
+	assert_near(_kbm.look.x, -100.0 * per_px * 4.0, 1e-6, "100: four times the base")
+	assert_near(_kbm.look.y, 100.0 * per_px * pow(2.0, -49.0 / 25.0), 1e-6, "1: about a quarter")
 
 
 func test_mouse_events_emulated_from_touch_are_ignored() -> void:
@@ -115,7 +126,7 @@ func test_mouse_events_emulated_from_touch_are_ignored() -> void:
 	tap.device = InputEvent.DEVICE_ID_EMULATION
 	tap.button_index = MOUSE_BUTTON_RIGHT
 	tap.pressed = true
-	assert_false(_kbm.handle_event(tap, _settings, 1.0, 0.0))
+	assert_false(_kbm.handle_event(tap, _settings, _tuning, 1.0, 0.0))
 	assert_eq(_kbm.held, 0)
 
 
@@ -126,5 +137,5 @@ func test_invert_y() -> void:
 	var e: InputEventMouseMotion = InputEventMouseMotion.new()
 	e.device = InputEvent.DEVICE_ID_MOUSE
 	e.screen_relative = Vector2(0, -10)
-	_kbm.handle_event(e, inverted, 1.0, 0.0)
+	_kbm.handle_event(e, inverted, _tuning, 1.0, 0.0)
 	assert_true(_kbm.look.y < 0.0, "moving up looks down when inverted")

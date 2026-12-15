@@ -1,11 +1,15 @@
 class_name SettingsMenu
 extends Control
-## Settings: Controller (presets and press-to-bind), Touch (HUD layout slots and the
-## editor) and Look (response curve, gyro, invert Y, vibration). Every change is saved
+## Settings: Controller (presets and press-to-bind), Touch (fire mode, HUD layout slots
+## and the editor) and Look (1–100 sensitivities per device, acceleration, zoom,
+## deadzones, curve, gyro, invert Y, vibration). Every change is saved
 ## at once by the `Settings` autoload. Navigable with touch, mouse, keyboard and
 ## controller: LB / RB switch tabs, B / Circle / Esc goes back.
 
 signal closed
+
+## Gap between the panel and the edges of the screen's safe area.
+const SCREEN_MARGIN: float = 16.0
 
 var store: UserSettings
 var tabs: TabContainer
@@ -21,6 +25,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	add_to_group(&"touch_blockers")
+	add_to_group(DebugOverlay.STEP_ASIDE_GROUP)
 	store = get_node(^"/root/Settings") as UserSettings
 	var dim: ColorRect = ColorRect.new()
 	dim.color = Color(0.0, 0.0, 0.0, 0.45)
@@ -43,6 +48,7 @@ func _ready() -> void:
 	box.add_child(title)
 	tabs = TabContainer.new()
 	tabs.custom_minimum_size = Vector2(0, 400)
+	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	box.add_child(tabs)
 	controller_tab = ControllerSettingsTab.new(store)
 	tabs.add_child(controller_tab)
@@ -60,6 +66,9 @@ func _ready() -> void:
 	editor = TouchLayoutEditor.new()
 	add_child(editor)
 	editor.finished.connect(_on_editor_finished)
+	resized.connect(func() -> void:
+		if visible:
+			place_panel())
 	hide()
 
 
@@ -69,9 +78,18 @@ func open() -> void:
 	controller_tab.refresh()
 	touch_tab.refresh()
 	look_tab.refresh()
-	_panel.reset_size()
-	_panel.position = (size - _panel.size) * 0.5
+	place_panel()
 	_focus_tab()
+
+
+## Centres the panel in the safe area, as tall as the area allows, so every tab
+## gets the same space and the Look tab's scroll list fills it.
+func place_panel() -> void:
+	var area: Rect2 = SafeArea.rect(self)
+	_panel.reset_size()
+	var fit: Vector2 = _panel.get_combined_minimum_size()
+	_panel.size = Vector2(fit.x, maxf(fit.y, area.size.y - 2.0 * SCREEN_MARGIN))
+	_panel.position = area.position + (area.size - _panel.size) * 0.5
 
 
 func close() -> void:

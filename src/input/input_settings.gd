@@ -10,30 +10,38 @@ enum GyroMode { OFF, ADS_ONLY, ALWAYS }
 ## crosshair (the fire buttons still work).
 enum TouchFireMode { MANUAL, ADS_ON_FIRE, AUTO }
 
+## Sensitivities are 1–100 scales (LookTuning maps them onto speeds: 50 is the base,
+## +25 doubles). ADS values are the percent of hip sensitivity used while aiming.
+
 @export_group("Mouse")
-## Degrees of turn per screen pixel of mouse movement (not scaled by window size).
-@export var mouse_degrees_per_pixel: float = 0.0
-@export var mouse_ads_multiplier: float = 0.0
+@export_range(1, 100) var mouse_sens_h: int = 0
+@export_range(1, 100) var mouse_sens_v: int = 0
+@export_range(1, 100) var mouse_ads: int = 0
 
 @export_group("Touch")
-## Degrees of turn for a look drag across the full screen height.
-@export var touch_degrees_per_screen_height: float = 0.0
-@export var touch_ads_multiplier: float = 0.0
+@export_range(1, 100) var touch_sens_h: int = 0
+@export_range(1, 100) var touch_sens_v: int = 0
+@export_range(1, 100) var touch_ads: int = 0
+## Extra turn for fast swipes, 0 (off) to 100.
+@export_range(0, 100) var touch_acceleration: int = 0
 @export var touch_fire_mode: TouchFireMode = TouchFireMode.MANUAL
 ## Show the optional second fire button on the left.
 @export var touch_left_fire: bool = false
 
 @export_group("Gyro")
 @export var gyro_mode: GyroMode = GyroMode.OFF
-## Multiplier on the phone's real rotation: 1 turns the view as far as the phone turned.
-@export var gyro_sensitivity: float = 0.0
-@export var gyro_ads_multiplier: float = 0.0
+@export_range(1, 100) var gyro_sens_h: int = 0
+@export_range(1, 100) var gyro_sens_v: int = 0
+@export_range(1, 100) var gyro_ads: int = 0
 
 @export_group("Controller")
-## Turn rate at full right-stick deflection, degrees per second (horizontal, vertical).
-@export var stick_yaw_speed_deg: float = 0.0
-@export var stick_pitch_speed_deg: float = 0.0
-@export var controller_ads_multiplier: float = 0.0
+@export_range(1, 100) var stick_sens_h: int = 0
+@export_range(1, 100) var stick_sens_v: int = 0
+@export_range(1, 100) var stick_ads: int = 0
+## Extra turn speed that builds while the stick is held fully sideways, 0 (off) to 100.
+@export_range(0, 100) var stick_acceleration: int = 0
+## Seconds for stick acceleration to build to full.
+@export_range(0.1, 1.0) var stick_accel_ramp_time: float = 0.0
 @export var look_curve: ResponseCurve = ResponseCurve.LINEAR
 ## Radial deadzones: deflection at or below `inner` reads as zero; deflection at or
 ## above `outer` reads as full.
@@ -45,6 +53,12 @@ enum TouchFireMode { MANUAL, ADS_ON_FIRE, AUTO }
 @export_range(0.0, 1.0) var trigger_threshold: float = 0.0
 @export var vibration_enabled: bool = false
 @export_range(0.0, 1.0) var vibration_strength: float = 0.0
+
+@export_group("Zoom")
+## Percent of ADS sensitivity for optics below LookTuning.high_zoom_from (iron sights)
+## and at or above it (scopes).
+@export_range(1, 100) var zoom_low: int = 0
+@export_range(1, 100) var zoom_high: int = 0
 
 @export_group("General")
 @export var invert_y: bool = false

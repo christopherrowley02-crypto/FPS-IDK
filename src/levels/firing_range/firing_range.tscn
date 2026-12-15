@@ -48,6 +48,10 @@ directional_shadow_max_distance = 90.0
 [node name="Ui" type="CanvasLayer" parent="."]
 layer = 20
 
+[node name="TtkReadout" type="PanelContainer" parent="Ui"]
+mouse_filter = 2
+script = ExtResource("6_readout")
+
 [node name="Menu" type="Control" parent="Ui"]
 layout_mode = 3
 anchors_preset = 15
@@ -59,6 +63,3 @@ mouse_filter = 2
 script = ExtResource("3_options")
 title_text = "Firing range"
 
-[node name="TtkReadout" type="PanelContainer" parent="Ui"]
-mouse_filter = 2
-script = ExtResource("6_readout")

@@ -54,6 +54,11 @@ var auto_firing: bool = false
 var sprint_locked: bool = false
 ## Finger index -> role (an action, STICK or LOOK).
 var _fingers: Dictionary[int, StringName] = {}
+## Look-finger speed per touch index, safe-area heights per second, measured over
+## short windows (see LookTuning.touch_speed_window), and the window in progress:
+## [start time, distance so far in heights].
+var _finger_speed: Dictionary[int, float] = {}
+var _speed_window: Dictionary[int, Vector2] = {}
 var _stick_base: Vector2 = Vector2.ZERO
 var _stick_offset: Vector2 = Vector2.ZERO
 var _in_lock_zone: bool = false
@@ -249,16 +254,47 @@ func _touch_drag(index: int, pos: Vector2, relative: Vector2) -> void:
 		queue_redraw()
 	elif (role == LOOK or FIRE_BUTTONS.has(role)) and collector != null:
 		var settings: InputSettings = collector.settings
-		var scale: float = deg_to_rad(settings.touch_degrees_per_screen_height) / unit()
-		if collector.is_ads():
-			scale *= settings.touch_ads_multiplier
+		var tuning: LookTuning = collector.tuning
+		var per_px: Vector2 = tuning.scales(settings.touch_sens_h, settings.touch_sens_v) \
+				* deg_to_rad(tuning.touch_degrees_per_screen_height) / unit() * collector.ads_scale(settings.touch_ads)
+		per_px *= 1.0 + acceleration_boost(_measure_speed(index, relative.length() / unit()))
 		var invert: float = -1.0 if settings.invert_y else 1.0
-		source.look += Vector2(-relative.x, -relative.y * invert) * scale
+		source.look += Vector2(-relative.x * per_px.x, -relative.y * invert * per_px.y)
+
+
+## Extra turn (0 = none) for a look finger moving at `speed` safe-area heights per
+## second: nothing for slow, precise drags, up to the full boost for swipes at
+## LookTuning.touch_accel_full_speed.
+func acceleration_boost(speed: float) -> float:
+	var settings: InputSettings = collector.settings
+	var tuning: LookTuning = collector.tuning
+	if settings.touch_acceleration <= 0:
+		return 0.0
+	return settings.touch_acceleration / 100.0 * tuning.touch_accel_max_boost \
+			* smoothstep(0.0, tuning.touch_accel_full_speed, speed)
+
+
+## Adds a drag of `distance` safe-area heights to finger `index` and returns its speed.
+## Speed is distance over time across windows of at least touch_speed_window seconds,
+## so drags delivered together in one frame count as one movement. (InputEventScreenDrag's
+## own velocity is averaged over 0.1 s, too slow to catch the start of a flick.)
+func _measure_speed(index: int, distance: float) -> float:
+	var now: float = collector.clock.call()
+	var window: Vector2 = _speed_window.get(index, Vector2(now, 0.0))
+	window.y += distance
+	var elapsed: float = now - window.x
+	if elapsed >= collector.tuning.touch_speed_window:
+		_finger_speed[index] = window.y / elapsed
+		window = Vector2(now, 0.0)
+	_speed_window[index] = window
+	return _finger_speed.get(index, 0.0)
 
 
 func _touch_up(index: int) -> void:
 	var role: StringName = _fingers.get(index, &"")
 	_fingers.erase(index)
+	_finger_speed.erase(index)
+	_speed_window.erase(index)
 	if role == STICK:
 		_stick_offset = Vector2.ZERO
 		_in_lock_zone = false

@@ -18,14 +18,26 @@ func _layout(file: String) -> ControllerLayout:
 
 func test_settings_are_sane() -> void:
 	assert_not_null(_settings)
-	assert_true(_settings.mouse_degrees_per_pixel > 0.0)
-	assert_true(_settings.touch_degrees_per_screen_height > 0.0)
-	assert_true(_settings.gyro_sensitivity > 0.0, "gyro has its own sensitivity")
-	assert_true(_settings.stick_yaw_speed_deg > 0.0 and _settings.stick_pitch_speed_deg > 0.0,
-			"separate horizontal and vertical speeds")
-	for m: float in [_settings.mouse_ads_multiplier, _settings.touch_ads_multiplier,
-			_settings.gyro_ads_multiplier, _settings.controller_ads_multiplier]:
-		assert_between(m, 0.1, 1.5, "ADS multiplier")
+	var tuning: LookTuning = load("res://data/input/look_tuning.tres") as LookTuning
+	assert_true(tuning.mouse_degrees_per_pixel > 0.0)
+	assert_true(tuning.touch_degrees_per_screen_height > 0.0)
+	assert_true(tuning.gyro_multiplier > 0.0, "gyro has its own sensitivity")
+	assert_true(tuning.stick_degrees_per_second > 0.0)
+	assert_eq(tuning.scale_base, 50, "50 is the base speed on every 1-100 scale")
+	assert_near(tuning.scale(75), 2.0, 1e-6, "+25 doubles")
+	assert_near(tuning.scale(25), 0.5, 1e-6, "-25 halves")
+	assert_true(tuning.scale(1) > 0.0 and tuning.scale(100) > tuning.scale(99), "every step counts")
+	for sens: int in [_settings.mouse_sens_h, _settings.mouse_sens_v, _settings.touch_sens_h, _settings.touch_sens_v,
+			_settings.gyro_sens_h, _settings.gyro_sens_v, _settings.stick_sens_h, _settings.stick_sens_v]:
+		assert_between(sens, 1, 100, "sensitivity on the 1-100 scale")
+	assert_true(_settings.stick_sens_v < _settings.stick_sens_h, "separate horizontal and vertical speeds")
+	for ads: int in [_settings.mouse_ads, _settings.touch_ads, _settings.gyro_ads, _settings.stick_ads,
+			_settings.zoom_low, _settings.zoom_high]:
+		assert_between(ads, 10, 100, "ADS and zoom percents")
+	assert_eq(_settings.touch_acceleration, 0, "acceleration is off until the player turns it on")
+	assert_eq(_settings.stick_acceleration, 0)
+	assert_between(_settings.stick_accel_ramp_time, 0.1, 1.0)
+	assert_true(tuning.high_zoom_from > 1.5, "iron sights use the low zoom setting")
 	assert_true(_settings.move_inner_deadzone < _settings.move_outer_deadzone)
 	assert_true(_settings.look_inner_deadzone < _settings.look_outer_deadzone)
 	assert_between(_settings.trigger_threshold, 0.05, 0.95)
@@ -89,7 +101,7 @@ func test_touch_layout_fits_and_does_not_overlap() -> void:
 
 
 func test_script_defaults_are_neutral() -> void:
-	for blank: Resource in [InputSettings.new(), TouchLayout.new(), ControllerLayout.new()]:
+	for blank: Resource in [InputSettings.new(), TouchLayout.new(), ControllerLayout.new(), LookTuning.new()]:
 		for prop: Dictionary in blank.get_property_list():
 			if not (prop["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE):
 				continue

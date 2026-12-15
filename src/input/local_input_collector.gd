@@ -9,6 +9,8 @@ extends Node
 signal suspended_changed(suspended: bool)
 
 @export var settings: InputSettings
+## Base look speeds and the sensitivity scale (project data, not saved).
+@export var tuning: LookTuning
 @export var layouts: Array[ControllerLayout] = []
 
 ## Absolute view angles, radians. Yaw 0 faces -Z; positive yaw turns left,
@@ -36,7 +38,8 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	assert(settings != null and not layouts.is_empty(), "LocalInputCollector needs settings and layouts")
+	assert(settings != null and tuning != null and not layouts.is_empty(),
+			"LocalInputCollector needs settings, tuning and layouts")
 	# Own copy: menu changes must not edit the shared data resource.
 	settings = settings.duplicate() as InputSettings
 	set_layout(layout_index)
@@ -80,7 +83,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func handle_event(event: InputEvent) -> bool:
 	if suspended:
 		return false
-	var used: bool = keyboard_mouse.handle_event(event, settings, _look_scale(settings.mouse_ads_multiplier),
+	var used: bool = keyboard_mouse.handle_event(event, settings, tuning, ads_scale(settings.mouse_ads),
 			clock.call())
 	if not used:
 		used = controller.handle_event(event, settings, is_body_sprinting())
@@ -123,8 +126,8 @@ func poll(delta: float) -> void:
 	if suspended:
 		return
 	var ads: bool = is_ads()
-	controller.poll(delta, settings, _look_scale(settings.controller_ads_multiplier))
-	gyro.poll(Input.get_gyroscope(), delta, settings, ads)
+	controller.poll(delta, settings, tuning, ads_scale(settings.stick_ads))
+	gyro.poll(Input.get_gyroscope(), delta, settings, tuning, ads, ads_scale(settings.gyro_ads))
 	_apply_look()
 
 
@@ -174,9 +177,22 @@ func build_command(tick: int) -> PlayerInput:
 	return cmd
 
 
-## Look multiplier for a device while aiming.
-func _look_scale(ads_multiplier: float) -> float:
-	return ads_multiplier if is_ads() else 1.0
+## Look multiplier for a device: 1 from the hip; while aiming, its ADS percent times
+## the zoom percent for the optic in use.
+func ads_scale(ads_percent: int) -> float:
+	if not is_ads():
+		return 1.0
+	return ads_percent / 100.0 * zoom_percent() / 100.0
+
+
+## The zoom setting for the weapon in hand: high for scopes (LookTuning.high_zoom_from
+## and up), low for iron sights.
+func zoom_percent() -> int:
+	var combat: PlayerCombat = body.combat if body != null else null
+	var w: WeaponConfig = combat.weapon() if combat != null else null
+	if w != null and w.ads_zoom >= tuning.high_zoom_from:
+		return settings.zoom_high
+	return settings.zoom_low
 
 
 func _apply_look() -> void:

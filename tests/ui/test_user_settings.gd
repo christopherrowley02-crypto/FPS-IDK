@@ -32,7 +32,7 @@ func _reloaded() -> UserSettings:
 
 
 func test_defaults_come_from_the_data_resources() -> void:
-	assert_eq(_store.input.stick_yaw_speed_deg, UserSettings.DEFAULT_INPUT.stick_yaw_speed_deg)
+	assert_eq(_store.input.stick_sens_h, UserSettings.DEFAULT_INPUT.stick_sens_h)
 	assert_eq(_store.controller_layout_name(), "Default")
 	assert_eq(_store.touch_layout().buttons, UserSettings.DEFAULT_TOUCH.buttons)
 	assert_eq(_store.touch_layouts.size(), 3, "three saved HUD layouts")
@@ -68,6 +68,9 @@ func test_everything_round_trips_through_the_file() -> void:
 func test_damaged_or_partial_files_fall_back_to_defaults() -> void:
 	var cfg: ConfigFile = ConfigFile.new()
 	cfg.set_value("input", "invert_y", "yes please")
+	cfg.set_value("input", "stick_sens_h", 77)
+	cfg.set_value("input", "stick_sens_v", 500)
+	cfg.set_value("input", "touch_acceleration", -3)
 	cfg.set_value("input", "stick_yaw_speed_deg", 321.0)
 	cfg.set_value("controller", "buttons", {&"jump": 4})
 	cfg.set_value("controller", "triggers", {})
@@ -75,7 +78,9 @@ func test_damaged_or_partial_files_fall_back_to_defaults() -> void:
 	cfg.save(TEMP_PATH)
 	var other: UserSettings = _reloaded()
 	assert_false(other.input.invert_y, "a value of the wrong type is ignored")
-	assert_eq(other.input.stick_yaw_speed_deg, 321.0, "good values still load")
+	assert_eq(other.input.stick_sens_h, 77, "good values still load")
+	assert_eq(other.input.stick_sens_v, 100, "a scale past 100 is clamped")
+	assert_eq(other.input.touch_acceleration, 0, "and below its range too")
 	assert_eq(other.controller_layout_name(), "Default", "incomplete bindings keep the preset")
 	assert_eq(other.touch_layouts[0].buttons[&"jump"], Vector3(0.3, 0.3, 0.09))
 	assert_eq(other.touch_layouts[0].buttons[&"ads"], UserSettings.DEFAULT_TOUCH.buttons[&"ads"],

@@ -77,12 +77,10 @@ update the test that holds it (`tests/sim/test_movement_config.gd`).
 | Stairs make the view bob | `camera.tres` | `step_smooth_rate` (16) | Down = smoother but laggier |
 | Landing dip too strong / weak | `camera.tres` | `landing_dip_per_speed` 0.012, `landing_max_dip` 0.09, `landing_min_speed` 4, `landing_recover_rate` 9 | |
 | ADS zoom too much / slow | `camera.tres` | `ads_fov_scale` 0.8, `ads_transition_time` 0.18 | Placeholder until weapons (Milestone 2) |
-| Mouse look speed | `data/input/input_settings.tres` | `mouse_degrees_per_pixel` (0.07), `mouse_ads_multiplier` (0.85) | |
-| Touch look speed | `input_settings.tres` | `touch_degrees_per_screen_height` (140), `touch_ads_multiplier` (0.7) | ° turned by a full-height swipe |
-| Stick look speed | `input_settings.tres` | `stick_yaw_speed_deg` 200, `stick_pitch_speed_deg` 150, `controller_ads_multiplier` 0.75 | °/s at full tilt |
+| Look speed, any device | Settings › Look in the game, saved per player | Defaults in `data/input/input_settings.tres`, see *Sensitivity* below | |
 | Stick twitchy / sluggish at centre | `input_settings.tres` | `look_curve` (2 = Dynamic; 0 Linear, 1 Standard) | Also in the menu |
-| Stick drift / dead centre too big | `input_settings.tres` | `move_inner_deadzone` 0.12, `look_inner_deadzone` 0.10, outer 0.95 | |
-| Gyro speed / direction | `input_settings.tres` | `gyro_sensitivity` (1.4), `gyro_ads_multiplier` (0.9), `gyro_mode` (0 off) | If tilting turns the wrong way, tell me (D-024) |
+| Stick drift / dead centre too big | Settings › Look › Controller | `move_inner_deadzone` 0.12, `look_inner_deadzone` 0.10, outer 0.95 | Also in the menu |
+| Gyro direction | Settings › Look › Gyro | `gyro_mode` (0 off) | If tilting turns the wrong way, tell me (D-024) |
 | Double-tap for tactical too strict | `input_settings.tres` | `double_tap_window` (0.3) | seconds |
 | Rumble too strong / weak | `input_settings.tres` | `vibration_strength` (0.7), `vibration_enabled` | Per effect: `data/feedback/rumble.tres` |
 | Touch stick too small / big | `data/input/touch_layout.tres` | `stick_radius` (0.11 of screen height) | |
@@ -164,3 +162,37 @@ update the test that holds it (`tests/sim/test_movement_config.gd`).
 | Shot rumble (controller) | `data/weapons/visuals/*.tres` | `shot_rumble` (0.25, 0.1, 0.05) = weak motor, strong motor, seconds |
 | Targets stand up too soon | `data/levels/firing_range.tres` | `target_reset_time` 3.0 s |
 | Return fire too easy or hard | `data/levels/firing_range.tres` | `sentry_aim_error_deg` 1.2, `sentry_reaction_time` 0.6 s, `sentry_burst_time` 0.4 s, `sentry_pause_time` 1.6 s |
+
+## Sensitivity settings (Settings › Look)
+
+Every look speed is a 1–100 scale: **50 is the base speed and every 25 steps doubles
+it** (75 = 2×, 25 = ½×, 100 = 4×, 1 ≈ ¼×). Horizontal and vertical are separate. ADS is
+a percent of your hip speed. Zoom is a second percent for the optic in hand: iron
+sights and red dots below 2× use "Iron sights", scopes from 2× up use "Scopes". Every
+change is saved and applies at once; the section for your device comes first.
+
+### The 2 minutes
+1. **Touch.** Set Horizontal to 75 and turn: a swipe should turn twice as far. Set it
+   back to 50. Turn Swipe acceleration up to 50: slow drags should feel the same,
+   fast flicks should turn further. Set it back to Off if you prefer raw.
+2. **Controller.** Set Look acceleration to 50, then hold the right stick fully
+   sideways: the turn speeds up over the ramp time (0.4 s). Partial tilts never
+   speed up. Raise the look inner deadzone until any stick drift stops.
+3. **Aiming.** Scope the R700 and drag: with Scopes at 33% it turns a third as fast as
+   iron sights at the same ADS percent.
+
+### Defaults and what 50 means
+| Setting | Default (`data/input/input_settings.tres`) | 50 means (`data/input/look_tuning.tres`) |
+|---|---|---|
+| Mouse H / V / ADS | `mouse_sens_h` 50, `mouse_sens_v` 50, `mouse_ads` 85% | `mouse_degrees_per_pixel` 0.07 °/px |
+| Touch H / V / ADS | `touch_sens_h` 50, `touch_sens_v` 50, `touch_ads` 70% | `touch_degrees_per_screen_height` 140° per full-height swipe |
+| Swipe acceleration | `touch_acceleration` 0 (off) | at 100, a swipe at `touch_accel_full_speed` 3 screen heights/s turns `touch_accel_max_boost` 1.0 extra = 2× |
+| Stick H / V / ADS | `stick_sens_h` 50 (200 °/s), `stick_sens_v` 40 (152 °/s), `stick_ads` 75% | `stick_degrees_per_second` 200 °/s at full tilt |
+| Stick acceleration | `stick_acceleration` 0 (off), `stick_accel_ramp_time` 0.4 s | starts past `stick_accel_threshold` 0.9 tilt; at 100 adds `stick_accel_max_boost` 1.0 = 2× yaw |
+| Gyro H / V / ADS | `gyro_sens_h` 50, `gyro_sens_v` 50, `gyro_ads` 90% | `gyro_multiplier` 1.4 (degrees of view per degree of tilt) |
+| Zoom | `zoom_low` 100%, `zoom_high` 33% | scopes start at `high_zoom_from` 2.0× |
+| Scale shape | | `scale_base` 50, `steps_per_doubling` 25 |
+
+To change a default for everyone, edit `input_settings.tres`. To change what a given
+number means (say, make 50 slower for every player), edit `look_tuning.tres`. Players'
+saved choices are kept either way, since they store the 1–100 numbers.

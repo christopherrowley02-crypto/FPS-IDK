@@ -461,3 +461,54 @@ pool of players with a random `pitch_scale` per play. A rare WAV-playback warnin
 exit remains when the engine quits while a sound is still playing. That is an engine
 shutdown race; the screenshot tool frees the scene and waits 0.5 s before quitting, to
 avoid it.
+
+## D-048 Sensitivity on 1–100 scales, with acceleration off by default
+The user asked for 1–100 sensitivity, deadzones and acceleration controls.
+- **Scale.** Every look speed is an integer from 1 to 100. Speed = base ×
+  2^((value − 50) / 25), so 50 is the base, 75 doubles it, 25 halves it and the
+  range covers ¼× to 4×. Steps are even in feel (each is about 2.8% faster), which a
+  linear 1–100 is not: on a linear scale 1→2 doubles while 99→100 is 1%.
+- **Two resources.** `InputSettings` (saved per player) holds only the 1–100 numbers
+  and percents. `LookTuning` (`data/input/look_tuning.tres`, not saved) says what 50
+  means for each device, the scale shape and the acceleration curves. A balance pass
+  can retune "50" for everyone without touching anyone's saved choices. The old saved
+  keys (`stick_yaw_speed_deg` and so on) are ignored on load, so players who saved
+  before this start at the new defaults.
+- **Defaults keep the old speeds.** 50 = the old base values. Stick vertical defaults to
+  40 = 151.6 °/s, the closest step to the old 150 °/s.
+- **Horizontal and vertical are separate** for every device. Invert Y stays a
+  separate toggle.
+- **ADS and zoom.** ADS is a percent of hip speed per device, as the old multipliers
+  were. Zoom is a second percent chosen by the optic in hand: below
+  `high_zoom_from` (2×) uses "Iron sights" (default 100%), 2× and up uses "Scopes"
+  (default 33%), so the 4× R700 scope does not feel four times as twitchy.
+- **Acceleration, off by default (0).**
+  - Stick: yaw only, and only past 90% tilt. It ramps linearly to the full boost over
+    `stick_accel_ramp_time` (0.1–1.0 s, default 0.4) and resets when the stick drops
+    back or crosses to the other side. Pitch never accelerates, so vertical aim stays
+    predictable.
+  - Touch: the extra turn rises smoothly with swipe speed, from none for slow drags to
+    the full boost at 3 screen heights per second. Finger speed is measured over
+    windows of at least 12 ms, because `InputEventScreenDrag.screen_velocity` is
+    replaced by the engine's own estimate, which updates only every 0.1 s and lags a
+    flick.
+  - Mouse and gyro: none. Raw input is what players of both expect.
+- **Deadzones and trigger threshold** got sliders (inner 0–30%, outer 70–100%, trigger
+  5–90%), along with the existing curve, gyro and vibration buttons.
+- **Saved values are clamped on load** to each property's export range, so a damaged or
+  hand-edited settings file cannot set a sensitivity of 500.
+
+## D-049 Settings panel fills the screen; overlays step aside
+Screenshots of the Look tab showed three things wrong:
+- The panel kept the size of the tab it opened on, so the Look list was short.
+- The range's TTK readout drew over the menu.
+- The debug overlay (shown by default in debug builds, including the test APK) hid the
+  slider names.
+
+Fixes:
+- The settings panel is now as tall as the safe area allows (16 px margin) for every
+  tab, and refits when the screen size changes.
+- The readout sits under the menus in the range's UI layer.
+- The debug overlay's panel hides while a menu in the `hides_debug_overlay` group is
+  open. Its F3 / hold-to-toggle setting is unchanged, and it comes back when the menu
+  closes.

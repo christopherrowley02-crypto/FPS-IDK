@@ -146,10 +146,55 @@ func test_look_drag_turns_the_view() -> void:
 	_drag(0, p, p + Vector2(0.1 * h, -0.05 * h))
 	await _flush()
 	var cmd: PlayerInput = _cmd()
-	var per_height: float = deg_to_rad(_c.settings.touch_degrees_per_screen_height)
+	var per_height: float = deg_to_rad(_c.tuning.touch_degrees_per_screen_height)
+	assert_eq(_c.settings.touch_sens_h, _c.tuning.scale_base, "data default is the base speed")
 	assert_near(cmd.yaw, -0.1 * per_height, 1e-4, "dragging right turns right")
 	assert_near(cmd.pitch, 0.05 * per_height, 1e-4, "dragging up looks up")
 	assert_eq(cmd.move, Vector2.ZERO, "looking does not move")
+
+
+func test_touch_sensitivity_per_axis() -> void:
+	_c.settings.touch_sens_h = 75
+	_c.settings.touch_sens_v = 25
+	var p: Vector2 = _look_start()
+	var h: float = _t.safe_rect().size.y
+	_down(0, p)
+	_drag(0, p, p + Vector2(0.1 * h, -0.1 * h))
+	await _flush()
+	var cmd: PlayerInput = _cmd()
+	var per_height: float = deg_to_rad(_c.tuning.touch_degrees_per_screen_height)
+	assert_near(cmd.yaw, -0.1 * per_height * 2.0, 1e-4, "75: twice as far")
+	assert_near(cmd.pitch, 0.1 * per_height * 0.5, 1e-4, "25: half as far")
+
+
+func test_swipe_acceleration_turns_fast_swipes_further() -> void:
+	var now: Array[float] = [10.0]
+	_c.clock = func() -> float: return now[0]
+	_c.settings.touch_acceleration = 100
+	var p: Vector2 = _look_start()
+	var h: float = _t.safe_rect().size.y
+	var step: Vector2 = Vector2(0.05 * h, 0.0)
+	var per_height: float = deg_to_rad(_c.tuning.touch_degrees_per_screen_height)
+	_down(0, p)
+	await _flush()
+	now[0] += 0.5
+	_drag(0, p, p + step)  # 0.1 heights per second
+	await _flush()
+	var slow: float = -_cmd().yaw
+	_c.set_view(0.0, 0.0)
+	now[0] += 0.05 / _c.tuning.touch_accel_full_speed
+	_drag(0, p + step, p + step * 2.0)  # at full speed
+	await _flush()
+	var fast: float = -_cmd().yaw
+	assert_near(slow, 0.05 * per_height, 0.05 * per_height * 0.01, "a slow, precise drag is barely changed")
+	assert_near(fast, 0.05 * per_height * (1.0 + _c.tuning.touch_accel_max_boost), 1e-4,
+			"a full-speed swipe gets the whole boost")
+	_c.settings.touch_acceleration = 0
+	_c.set_view(0.0, 0.0)
+	now[0] += 0.05 / _c.tuning.touch_accel_full_speed
+	_drag(0, p + step * 2.0, p + step * 3.0)
+	await _flush()
+	assert_near(-_cmd().yaw, 0.05 * per_height, 1e-4, "0 is off")
 
 
 func test_buttons_hold_and_ads_toggles() -> void:

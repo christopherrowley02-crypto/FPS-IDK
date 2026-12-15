@@ -5,11 +5,18 @@ extends TestCase
 const PAD: int = 0
 
 var _settings: InputSettings
+var _tuning: LookTuning
 var _pad: ControllerInput
 
 
 func before_all() -> void:
 	_settings = load("res://data/input/input_settings.tres") as InputSettings
+	_tuning = load("res://data/input/look_tuning.tres") as LookTuning
+
+
+## Turn rate at full deflection on each axis for `s`, radians per second.
+func _full_speed(s: InputSettings) -> Vector2:
+	return _tuning.scales(s.stick_sens_h, s.stick_sens_v) * deg_to_rad(_tuning.stick_degrees_per_second)
 
 
 func before_each() -> void:
@@ -61,30 +68,77 @@ func _trigger(axis: JoyAxis, value: float) -> void:
 
 func test_left_stick_moves_with_deadzones() -> void:
 	await _sticks(Vector2(0.0, -0.5), Vector2.ZERO)
-	_pad.poll(1.0 / 60.0, _settings, 1.0)
+	_pad.poll(1.0 / 60.0, _settings, _tuning, 1.0)
 	var span: float = _settings.move_outer_deadzone - _settings.move_inner_deadzone
 	assert_near(_pad.move.y, (0.5 - _settings.move_inner_deadzone) / span, 1e-4, "stick up is forward")
 	assert_near(_pad.move.x, 0.0, 1e-6)
 	await _sticks(Vector2(0.05, -0.05), Vector2.ZERO)
-	_pad.poll(1.0 / 60.0, _settings, 1.0)
+	_pad.poll(1.0 / 60.0, _settings, _tuning, 1.0)
 	assert_eq(_pad.move, Vector2.ZERO, "drift inside the deadzone is ignored")
 	await _sticks(Vector2(1.0, 0.0), Vector2.ZERO)
-	_pad.poll(1.0 / 60.0, _settings, 1.0)
+	_pad.poll(1.0 / 60.0, _settings, _tuning, 1.0)
 	assert_near(_pad.move.x, 1.0, 1e-6, "full right")
 
 
 func test_right_stick_turns_at_separate_horizontal_and_vertical_speeds() -> void:
 	await _sticks(Vector2.ZERO, Vector2(1.0, 0.0))
-	_pad.poll(0.5, _settings, 1.0)
-	assert_near(_pad.look.x, -deg_to_rad(_settings.stick_yaw_speed_deg) * 0.5, 1e-5, "full right for 0.5 s")
+	_pad.poll(0.5, _settings, _tuning, 1.0)
+	assert_near(_pad.look.x, -_full_speed(_settings).x * 0.5, 1e-5, "full right for 0.5 s")
 	_pad.look = Vector2.ZERO
 	await _sticks(Vector2.ZERO, Vector2(0.0, -1.0))
-	_pad.poll(0.5, _settings, 1.0)
-	assert_near(_pad.look.y, deg_to_rad(_settings.stick_pitch_speed_deg) * 0.5, 1e-5, "full up for 0.5 s")
+	_pad.poll(0.5, _settings, _tuning, 1.0)
+	assert_near(_pad.look.y, _full_speed(_settings).y * 0.5, 1e-5, "full up for 0.5 s")
 	_pad.look = Vector2.ZERO
-	_pad.poll(0.5, _settings, _settings.controller_ads_multiplier)
-	assert_near(_pad.look.y, deg_to_rad(_settings.stick_pitch_speed_deg) * 0.5 * _settings.controller_ads_multiplier,
-			1e-5, "ADS sensitivity")
+	var ads: float = _settings.stick_ads / 100.0
+	_pad.poll(0.5, _settings, _tuning, ads)
+	assert_near(_pad.look.y, _full_speed(_settings).y * 0.5 * ads, 1e-5, "ADS sensitivity")
+
+
+func test_sensitivity_scales_set_each_axis_on_their_own() -> void:
+	assert_near(_full_speed(_settings).x, deg_to_rad(200.0), 1e-4, "horizontal 50: 200 deg/s, the base")
+	assert_near(rad_to_deg(_full_speed(_settings).y), 200.0 * pow(2.0, -10.0 / 25.0), 1e-3, "vertical 40")
+	var s: InputSettings = _settings.duplicate() as InputSettings
+	s.stick_sens_h = 75
+	s.stick_sens_v = 25
+	await _sticks(Vector2.ZERO, Vector2(1.0, -1.0).normalized())
+	_pad.poll(1.0, s, _tuning, 1.0)
+	var shaped: float = StickMath.curve_magnitude(1.0, s.look_curve) * sqrt(0.5)
+	assert_near(-_pad.look.x, deg_to_rad(400.0) * shaped, 1e-4, "75 doubles the horizontal speed")
+	assert_near(_pad.look.y, deg_to_rad(100.0) * shaped, 1e-4, "25 halves the vertical speed")
+
+
+func test_look_acceleration_builds_while_held_fully_sideways() -> void:
+	var s: InputSettings = _settings.duplicate() as InputSettings
+	s.stick_acceleration = 50
+	s.stick_accel_ramp_time = 0.4
+	await _sticks(Vector2.ZERO, Vector2(1.0, 0.0))
+	var dt: float = 1.0 / 60.0
+	var base: float = _full_speed(s).x * dt
+	var turns: Array[float] = []
+	for i: int in 60:
+		_pad.look = Vector2.ZERO
+		_pad.poll(dt, s, _tuning, 1.0)
+		turns.append(-_pad.look.x)
+	assert_near(turns[0], base, 1e-6, "no boost on the first frame")
+	assert_true(turns[12] > turns[6] and turns[6] > turns[1], "builds over the ramp")
+	var full: float = base * (1.0 + 0.5 * _tuning.stick_accel_max_boost)
+	assert_near(turns[40], full, 1e-6, "full after the ramp: 50 gives half the maximum boost")
+	assert_near(turns[59], full, 1e-6, "and stays there")
+	await _sticks(Vector2.ZERO, Vector2(0.6, 0.0))
+	_pad.look = Vector2.ZERO
+	_pad.poll(dt, s, _tuning, 1.0)
+	var partial: float = _full_speed(s).x * dt * StickMath.curve_magnitude(
+			(0.6 - s.look_inner_deadzone) / (s.look_outer_deadzone - s.look_inner_deadzone), s.look_curve)
+	assert_near(-_pad.look.x, partial, 1e-6, "below the threshold: no boost, and it starts over")
+	await _sticks(Vector2.ZERO, Vector2(1.0, 0.0))
+	_pad.look = Vector2.ZERO
+	_pad.poll(dt, s, _tuning, 1.0)
+	assert_near(-_pad.look.x, base, 1e-6, "back at full: builds again from nothing")
+	s.stick_acceleration = 0
+	for i: int in 60:
+		_pad.look = Vector2.ZERO
+		_pad.poll(dt, s, _tuning, 1.0)
+	assert_near(-_pad.look.x, base, 1e-6, "0 is off")
 
 
 func test_response_curve_changes_partial_deflection() -> void:
@@ -95,10 +149,10 @@ func test_response_curve_changes_partial_deflection() -> void:
 		var s: InputSettings = _settings.duplicate() as InputSettings
 		s.look_curve = curve
 		_pad.look = Vector2.ZERO
-		_pad.poll(1.0, s, 1.0)
+		_pad.poll(1.0, s, _tuning, 1.0)
 		speeds.append(-_pad.look.x)
 	var deflection: float = (0.5 - _settings.look_inner_deadzone) / (_settings.look_outer_deadzone - _settings.look_inner_deadzone)
-	var full: float = deg_to_rad(_settings.stick_yaw_speed_deg)
+	var full: float = _full_speed(_settings).x
 	assert_near(speeds[0], full * deflection, 1e-5, "linear")
 	assert_near(speeds[1], full * deflection * deflection, 1e-5, "standard")
 	assert_near(speeds[2], full * deflection * deflection * (3.0 - 2.0 * deflection), 1e-5, "dynamic")
@@ -146,16 +200,16 @@ func test_sprint_click_holds_until_the_stick_is_released() -> void:
 	assert_true(_pad.sprint_engaged)
 	assert_true(_pad.sprint_restart, "asks for a fresh sprint press")
 	_button(JOY_BUTTON_LEFT_STICK, false)
-	_pad.poll(1.0 / 60.0, _settings, 1.0)
+	_pad.poll(1.0 / 60.0, _settings, _tuning, 1.0)
 	assert_eq(_pad.held & PlayerInput.SPRINT, PlayerInput.SPRINT, "stays engaged after the click")
 	await _sticks(Vector2.ZERO, Vector2.ZERO)
-	_pad.poll(1.0 / 60.0, _settings, 1.0)
+	_pad.poll(1.0 / 60.0, _settings, _tuning, 1.0)
 	assert_false(_pad.sprint_engaged, "stick released")
 	assert_eq(_pad.held & PlayerInput.SPRINT, 0)
 	await _sticks(Vector2(0.0, -1.0), Vector2.ZERO)
 	_button(JOY_BUTTON_LEFT_STICK, true)
 	await _sticks(Vector2(0.0, 0.6), Vector2.ZERO)
-	_pad.poll(1.0 / 60.0, _settings, 1.0)
+	_pad.poll(1.0 / 60.0, _settings, _tuning, 1.0)
 	assert_false(_pad.sprint_engaged, "pulling back stops sprint")
 
 
@@ -172,5 +226,5 @@ func test_unplugging_releases_everything() -> void:
 	_pad.disconnect_device()
 	assert_eq(_pad.device, -1)
 	assert_eq(_pad.held, 0, "nothing stays held")
-	_pad.poll(1.0 / 60.0, _settings, 1.0)
+	_pad.poll(1.0 / 60.0, _settings, _tuning, 1.0)
 	assert_eq(_pad.move, Vector2.ZERO)

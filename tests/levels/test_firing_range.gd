@@ -307,6 +307,11 @@ func test_readout_judges_a_kill_against_the_table_within_one_tick() -> void:
 	assert_true(_range.readout.text().contains("%s: shots to kill" % w.display_name), "the table for the gun in hand")
 
 
+func test_the_readout_draws_under_the_menus() -> void:
+	assert_eq(_range.readout.get_parent(), _range.options.get_parent())
+	assert_true(_range.readout.get_index() < _range.options.get_index(), "menus cover the readout")
+
+
 func test_readout_keeps_clear_of_the_debug_overlay_and_the_controls_help() -> void:
 	await wait_physics_ticks(1)
 	var was_visible: bool = DebugOverlay.is_overlay_visible()

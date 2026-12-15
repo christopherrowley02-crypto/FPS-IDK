@@ -1,7 +1,8 @@
 class_name ControllerInput
 extends InputSource
 ## A gamepad through a ControllerLayout preset. The left stick moves, the right stick
-## looks (deadzones, response curve, separate horizontal / vertical / ADS speeds),
+## looks (deadzones, response curve, separate horizontal / vertical / ADS speeds, and
+## optional acceleration while the stick is held fully sideways),
 ## triggers count as pressed past trigger_threshold (ADS and fire). Sprint is a click: it stays
 ## engaged until the stick is released or pulled back, and a click while already
 ## sprinting asks for a tactical sprint.
@@ -20,6 +21,9 @@ var layout: ControllerLayout
 var device: int = -1
 var sprint_engaged: bool = false
 var _trigger_down: Dictionary[int, bool] = {}
+## Seconds the look stick has been held past the acceleration threshold, and to which side.
+var _accel_time: float = 0.0
+var _accel_side: float = 0.0
 
 
 ## Handles one joypad event. `is_sprinting` tells whether the controlled body is
@@ -43,10 +47,12 @@ func handle_event(event: InputEvent, settings: InputSettings, is_sprinting: bool
 	return false
 
 
-## Reads the sticks of the active pad. Call once per frame.
-func poll(delta: float, settings: InputSettings, look_scale: float) -> void:
+## Reads the sticks of the active pad. Call once per frame. Look speed comes from the
+## sensitivities on `tuning`'s scale, times `look_scale` (ADS).
+func poll(delta: float, settings: InputSettings, tuning: LookTuning, look_scale: float) -> void:
 	if device < 0:
 		move = Vector2.ZERO
+		_accel_time = 0.0
 		return
 	var raw_move: Vector2 = Vector2(Input.get_joy_axis(device, JOY_AXIS_LEFT_X),
 			-Input.get_joy_axis(device, JOY_AXIS_LEFT_Y))
@@ -57,8 +63,10 @@ func poll(delta: float, settings: InputSettings, look_scale: float) -> void:
 			StickMath.apply_deadzone(raw_look, settings.look_inner_deadzone, settings.look_outer_deadzone),
 			settings.look_curve)
 	var invert: float = -1.0 if settings.invert_y else 1.0
-	look += Vector2(-shaped.x * deg_to_rad(settings.stick_yaw_speed_deg),
-			-shaped.y * deg_to_rad(settings.stick_pitch_speed_deg) * invert) * delta * look_scale
+	var speed: Vector2 = tuning.scales(settings.stick_sens_h, settings.stick_sens_v) \
+			* deg_to_rad(tuning.stick_degrees_per_second) * look_scale
+	speed.x *= 1.0 + acceleration_boost(shaped.x, delta, settings, tuning)
+	look += Vector2(-shaped.x * speed.x, -shaped.y * speed.y * invert) * delta
 	if sprint_engaged and (move.length() <= 0.0 or move.y < 0.0):
 		sprint_engaged = false
 		release(PlayerInput.SPRINT)
@@ -81,6 +89,19 @@ func _set_action(action: StringName, down: bool, is_sprinting: bool) -> void:
 			release(BUTTON_BITS[action])
 
 
+## Extra horizontal turn speed (0 = none) for a stick at horizontal deflection `x`
+## this frame. It builds linearly over the ramp time while the stick stays past the
+## threshold on one side, and drops to zero the moment it does not.
+func acceleration_boost(x: float, delta: float, settings: InputSettings, tuning: LookTuning) -> float:
+	if settings.stick_acceleration <= 0 or absf(x) < tuning.stick_accel_threshold or signf(x) != _accel_side:
+		_accel_time = 0.0
+		_accel_side = signf(x) if absf(x) >= tuning.stick_accel_threshold else 0.0
+		return 0.0
+	_accel_time += delta
+	var ramp: float = clampf(_accel_time / maxf(settings.stick_accel_ramp_time, 1e-3), 0.0, 1.0)
+	return settings.stick_acceleration / 100.0 * tuning.stick_accel_max_boost * ramp
+
+
 ## Forgets the pad (unplugged): nothing stays held.
 func disconnect_device() -> void:
 	device = -1
@@ -92,3 +113,5 @@ func reset() -> void:
 	super.reset()
 	sprint_engaged = false
 	_trigger_down.clear()
+	_accel_time = 0.0
+	_accel_side = 0.0

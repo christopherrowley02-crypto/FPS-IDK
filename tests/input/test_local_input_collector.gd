@@ -96,8 +96,26 @@ func test_aiming_scales_mouse_look() -> void:
 	again.device = InputEvent.DEVICE_ID_MOUSE
 	again.screen_relative = Vector2(-100, 0)
 	_c.handle_event(again)
-	assert_near(_c.yaw, hip * _c.settings.mouse_ads_multiplier, 1e-6)
+	assert_near(_c.yaw, hip * _c.settings.mouse_ads / 100.0 * _c.settings.zoom_low / 100.0, 1e-6)
 	_c.set_mouse_captured(false)
+
+
+func test_aiming_uses_the_zoom_setting_for_the_optic_in_hand() -> void:
+	var soldier: PlayerBody = (load("res://src/sim/player/soldier.tscn") as PackedScene).instantiate() as PlayerBody
+	soldier.auto_simulate = false
+	add_child(soldier)
+	_c.body = soldier
+	assert_eq(_c.ads_scale(80), 1.0, "from the hip every device uses its full sensitivity")
+	_c.keyboard_mouse.press(PlayerInput.ADS)
+	soldier.combat.equip_now([CombatWorld.MK4])
+	assert_true(CombatWorld.MK4.ads_zoom < _c.tuning.high_zoom_from)
+	assert_near(_c.ads_scale(80), 0.8 * _c.settings.zoom_low / 100.0, 1e-6, "iron sights: the low-zoom setting")
+	soldier.combat.equip_now([CombatWorld.R700])
+	assert_true(CombatWorld.R700.ads_zoom >= _c.tuning.high_zoom_from)
+	assert_near(_c.ads_scale(80), 0.8 * _c.settings.zoom_high / 100.0, 1e-6, "the R700 scope: the high-zoom setting")
+	_c.keyboard_mouse.release(PlayerInput.ADS)
+	_c.body = null
+	soldier.free()
 
 
 func test_controller_presets_switch() -> void:
