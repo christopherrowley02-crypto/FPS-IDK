@@ -125,12 +125,13 @@ At 100 m/s² a walk strafe reversal took exactly the 100 ms limit (6 ticks); 120
 gives 83 ms (5 ticks).
 
 ## D-017 Slide shape
-- **Curve.** speed = end + (launch − end)·(1 − (t/T)²): the slide holds its speed early,
-  then eases down to the end speed. The end speed is 2.6 m/s, the crouch speed, so the
+- **Curve.** speed = end + (launch − end)·(1 − (t/T)^e): the slide holds its speed early,
+  then eases down to the end speed. e was 2; it is 3.5 since your first playtest asked
+  for a little more distance (D-030). The end speed is 2.6 m/s, the crouch speed, so the
   slide flows into a crouch walk.
 - **Why not ease-out.** An ease-out curve (1 − t/T)² dropped below walk speed by 0.23 s,
   so a slide covered less ground than sprinting (2.5 m against 3.5 m). The chosen curve
-  covers about 3.6 m.
+  covers about 3.7 m (e = 2) or 4.05 m (e = 3.5).
 - **Cancels.** A cancel keeps 85 % of the current slide speed. A jump cancel is a stand
   plus a normal jump.
 - **Steering.** Limited to 70°/s (about 38° over a full slide).
@@ -277,3 +278,10 @@ On Windows, macOS, X11 and Wayland, prompts show the key's label in the user's o
 keyboard layout (`DisplayServer.keyboard_get_label_from_physical`). Elsewhere (Android
 with a keyboard, headless) they show the US QWERTY name, because that method is only
 implemented on those display servers (4.8 class reference).
+
+## D-030 Longer slide (first playtest)
+You asked for a little more slide distance. The SPEC §3 start values (8.5 m/s launch,
+0.55 s duration) stay as they are. The decay exponent goes from 2.0 to 3.5, so the slide
+holds its launch speed longer before easing out. Measured on flat ground, the distance
+grows from 3.69 m to 4.05 m (+10%). The step to crouch speed at the end stays small:
+the last slide tick is at 3.05 m/s.

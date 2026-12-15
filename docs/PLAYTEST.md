@@ -62,7 +62,7 @@ update the test that holds it (`tests/sim/test_movement_config.gd`).
 | Tactical sprint too short / recharge too long | `movement.tres` | `tactical_sprint_duration` 2.0, `tactical_sprint_recharge` 4.0 (SPEC) | seconds |
 | Sprint drops when strafing a bit | `movement.tres` | `sprint_max_input_angle_deg` (50) | Up = sprint at wider stick angles |
 | Slide too long / short | `movement.tres` | `slide_duration` 0.55 (SPEC), `slide_launch_speed` 8.5 (SPEC) | |
-| Slide loses speed too early / too late | `movement.tres` | `slide_decay_exponent` (2.0) | Up = holds speed longer then drops harder; 1 = steady fade |
+| Slide loses speed too early / too late | `movement.tres` | `slide_decay_exponent` (3.5; was 2.0) | Up = holds speed longer then drops harder; 1 = steady fade |
 | Slide ends too slow / fast | `movement.tres` | `slide_end_speed` (2.6) | m/s at the end |
 | Slide steering too stiff / loose | `movement.tres` | `slide_steer_rate_deg` (70) | °/s |
 | Slide cancel keeps too little speed | `movement.tres` | `slide_cancel_speed_keep` (0.85) | 0–1 |
