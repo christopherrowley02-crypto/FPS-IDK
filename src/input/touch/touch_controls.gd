@@ -18,11 +18,18 @@ const BUTTON_BITS: Dictionary[StringName, int] = {
 }
 ## Buttons that toggle instead of acting while held.
 const TOGGLES: Array[StringName] = [&"ads"]
+## Text for a button with no icon.
 const LABELS: Dictionary[StringName, String] = {&"jump": "JUMP", &"crouch": "CROUCH", &"ads": "ADS"}
 const STICK: StringName = &"_stick"
 const LOOK: StringName = &"_look"
+## Icon key for the sprint-lock marker above the stick.
+const SPRINT_LOCK_ICON: StringName = &"_sprint_lock"
 
 @export var touch_layout: TouchLayout
+## Action (or SPRINT_LOCK_ICON) -> icon drawn on the button. Placeholder art.
+@export var icons: Dictionary[StringName, Texture2D] = {}
+## Preview mode (HUD editor): always drawn, never takes input.
+@export var preview: bool = false
 
 var collector: LocalInputCollector
 var source: InputSource = InputSource.new()
@@ -33,6 +40,7 @@ var _stick_base: Vector2 = Vector2.ZERO
 var _stick_offset: Vector2 = Vector2.ZERO
 var _in_lock_zone: bool = false
 var _toggled: Dictionary[StringName, bool] = {}
+var _touch_in_use: bool = false
 
 
 func _ready() -> void:
@@ -41,20 +49,44 @@ func _ready() -> void:
 	if collector != null:
 		set_collector(collector)
 	var tracker: InputDeviceTracker = get_node_or_null(^"/root/ActiveInput") as InputDeviceTracker
-	if tracker != null:
+	if tracker != null and not preview:
 		tracker.device_changed.connect(_on_device_changed)
-		_on_device_changed(tracker.kind)
+		_touch_in_use = tracker.kind == InputDeviceTracker.Kind.TOUCH
 	visibility_changed.connect(_on_visibility_changed)
+	_refresh_visibility()
 
 
 ## Sends this HUD's input to `c`. Can be called after _ready.
 func set_collector(c: LocalInputCollector) -> void:
 	collector = c
 	collector.attach_touch(source)
+	if not collector.suspended_changed.is_connected(_on_suspended_changed):
+		collector.suspended_changed.connect(_on_suspended_changed)
+	_refresh_visibility()
+
+
+## Uses `layout` from now on (a saved slot, or the HUD editor's working copy).
+func set_touch_layout(layout: TouchLayout) -> void:
+	touch_layout = layout
+	release_all()
 
 
 func _on_device_changed(kind: InputDeviceTracker.Kind) -> void:
-	visible = kind == InputDeviceTracker.Kind.TOUCH
+	_touch_in_use = kind == InputDeviceTracker.Kind.TOUCH
+	_refresh_visibility()
+
+
+func _on_suspended_changed(_suspended: bool) -> void:
+	_refresh_visibility()
+
+
+## Shown while touch is the device in use and no menu holds input; always in preview.
+func _refresh_visibility() -> void:
+	visible = preview or (_touch_in_use and not _is_suspended())
+
+
+func _is_suspended() -> bool:
+	return collector != null and collector.suspended
 
 
 func _on_visibility_changed() -> void:
@@ -86,31 +118,39 @@ func safe_rect() -> Rect2:
 	return full.intersection(safe) if full.intersects(safe) else full
 
 
-func _unit() -> float:
+## Size unit: the safe area's height, in pixels.
+func unit() -> float:
 	return safe_rect().size.y
 
 
-func _to_px(normalized: Vector2) -> Vector2:
+## Safe-area fraction (0..1) to pixels in this control.
+func to_px(normalized: Vector2) -> Vector2:
 	var r: Rect2 = safe_rect()
 	return r.position + normalized * r.size
 
 
+## Pixels in this control to a safe-area fraction (0..1).
+func to_normalized(px: Vector2) -> Vector2:
+	var r: Rect2 = safe_rect()
+	return (px - r.position) / r.size
+
+
 func button_center(action: StringName) -> Vector2:
 	var b: Vector3 = touch_layout.buttons[action]
-	return _to_px(Vector2(b.x, b.y))
+	return to_px(Vector2(b.x, b.y))
 
 
 func button_radius(action: StringName) -> float:
-	return touch_layout.buttons[action].z * _unit()
+	return touch_layout.buttons[action].z * unit()
 
 
 func stick_radius_px() -> float:
-	return touch_layout.stick_radius * _unit()
+	return touch_layout.stick_radius * unit()
 
 
 func _button_at(pos: Vector2) -> StringName:
 	for action: StringName in touch_layout.buttons:
-		var reach: float = button_radius(action) + touch_layout.button_hit_slop * _unit()
+		var reach: float = button_radius(action) + touch_layout.button_hit_slop * unit()
 		if pos.distance_to(button_center(action)) <= reach:
 			return action
 	return &""
@@ -137,9 +177,12 @@ func _blocked(pos: Vector2) -> bool:
 func _input(event: InputEvent) -> void:
 	if not (event is InputEventScreenTouch or event is InputEventScreenDrag):
 		return
+	if preview or _is_suspended():
+		return
 	if not visible:
 		# This node sees the event before the ActiveInput autoload switches to touch.
-		visible = true
+		_touch_in_use = true
+		_refresh_visibility()
 	var touch_event: InputEventScreenTouch = event as InputEventScreenTouch
 	if touch_event != null:
 		if touch_event.pressed:
@@ -179,7 +222,7 @@ func _touch_drag(index: int, pos: Vector2, relative: Vector2) -> void:
 		queue_redraw()
 	elif role == LOOK and collector != null:
 		var settings: InputSettings = collector.settings
-		var scale: float = deg_to_rad(settings.touch_degrees_per_screen_height) / _unit()
+		var scale: float = deg_to_rad(settings.touch_degrees_per_screen_height) / unit()
 		if collector.is_ads():
 			scale *= settings.touch_ads_multiplier
 		var invert: float = -1.0 if settings.invert_y else 1.0
@@ -261,28 +304,51 @@ func _set_sprint_lock(locked: bool) -> void:
 
 func _draw() -> void:
 	var alpha: float = touch_layout.opacity
-	var font: Font = ThemeDB.fallback_font
-	var font_size: int = maxi(12, roundi(_unit() * 0.03))
 	for action: StringName in touch_layout.buttons:
-		var center: Vector2 = button_center(action)
-		var radius: float = button_radius(action)
 		var lit: bool = _fingers.values().has(action) or is_toggled(action)
-		draw_circle(center, radius, Color(1, 1, 1, alpha * (0.45 if lit else 0.18)))
-		draw_arc(center, radius, 0.0, TAU, 48, Color(1, 1, 1, alpha), 2.0, true)
-		var label: String = LABELS.get(action, String(action))
-		var text_size: Vector2 = font.get_string_size(label, HORIZONTAL_ALIGNMENT_CENTER, -1, font_size)
-		draw_string(font, center + Vector2(-text_size.x * 0.5, font_size * 0.35), label,
-				HORIZONTAL_ALIGNMENT_CENTER, -1, font_size, Color(1, 1, 1, alpha))
+		draw_button(action, button_center(action), button_radius(action), alpha, lit)
 	var held: bool = _fingers.values().has(STICK)
-	var radius_px: float = stick_radius_px()
-	var base: Vector2 = _stick_base if held else _to_px(touch_layout.stick_zone.get_center())
+	var base: Vector2 = _stick_base if held else stick_idle_center()
+	draw_stick(base, _stick_offset, stick_radius_px(), alpha, held)
+
+
+## Where the stick is drawn while no thumb is on it.
+func stick_idle_center() -> Vector2:
+	return to_px(touch_layout.stick_zone.get_center())
+
+
+## A round button with its icon (or its name if it has none).
+func draw_button(action: StringName, center: Vector2, radius: float, alpha: float, lit: bool) -> void:
+	draw_circle(center, radius, Color(1, 1, 1, alpha * (0.45 if lit else 0.18)))
+	draw_arc(center, radius, 0.0, TAU, 48, Color(1, 1, 1, alpha), 2.0, true)
+	var icon: Texture2D = icons.get(action, null)
+	if icon != null:
+		var side: float = radius * 1.25
+		draw_texture_rect(icon, Rect2(center - Vector2(side, side) * 0.5, Vector2(side, side)), false,
+				Color(1, 1, 1, alpha))
+		return
+	var font: Font = ThemeDB.fallback_font
+	var font_size: int = maxi(12, roundi(unit() * 0.03))
+	var label: String = LABELS.get(action, String(action).to_upper())
+	var text_size: Vector2 = font.get_string_size(label, HORIZONTAL_ALIGNMENT_CENTER, -1, font_size)
+	draw_string(font, center + Vector2(-text_size.x * 0.5, font_size * 0.35), label,
+			HORIZONTAL_ALIGNMENT_CENTER, -1, font_size, Color(1, 1, 1, alpha))
+
+
+## The move stick at `base`, its knob pushed by `offset`, and the sprint-lock marker.
+func draw_stick(base: Vector2, offset: Vector2, radius_px: float, alpha: float, held: bool) -> void:
 	draw_circle(base, radius_px, Color(1, 1, 1, alpha * (0.15 if held else 0.07)))
 	draw_arc(base, radius_px, 0.0, TAU, 48, Color(1, 1, 1, alpha * (1.0 if held else 0.4)), 2.0, true)
-	var knob: Vector2 = base + _stick_offset.limit_length(radius_px)
+	var knob: Vector2 = base + offset.limit_length(radius_px)
 	draw_circle(knob, radius_px * 0.42, Color(1, 1, 1, alpha * (0.6 if held else 0.25)))
 	var lock_pos: Vector2 = base + Vector2(0.0, -touch_layout.sprint_lock_distance * radius_px)
 	var lock_color: Color = Color(1.0, 0.8, 0.2, alpha) if sprint_locked else Color(1, 1, 1, alpha * 0.5)
 	draw_arc(lock_pos, radius_px * 0.3, 0.0, TAU, 32, lock_color, 2.0, true)
-	draw_colored_polygon(PackedVector2Array([lock_pos + Vector2(0, -radius_px * 0.16),
-			lock_pos + Vector2(radius_px * 0.14, radius_px * 0.08), lock_pos + Vector2(-radius_px * 0.14, radius_px * 0.08)]),
-			lock_color)
+	var icon: Texture2D = icons.get(SPRINT_LOCK_ICON, null)
+	if icon != null:
+		var side: float = radius_px * 0.42
+		draw_texture_rect(icon, Rect2(lock_pos - Vector2(side, side) * 0.5, Vector2(side, side)), false, lock_color)
+	else:
+		draw_colored_polygon(PackedVector2Array([lock_pos + Vector2(0, -radius_px * 0.16),
+				lock_pos + Vector2(radius_px * 0.14, radius_px * 0.08),
+				lock_pos + Vector2(-radius_px * 0.14, radius_px * 0.08)]), lock_color)

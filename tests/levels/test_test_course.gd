@@ -176,10 +176,9 @@ func test_options_open_with_tab_and_start_and_close_with_cancel() -> void:
 	assert_false(_options.is_open(), "ui_cancel closes")
 
 
-func test_options_change_class_preset_curve_gyro_and_invert() -> void:
+func test_options_change_class_and_open_settings() -> void:
 	await wait_physics_ticks(1)
 	_options.open()
-	var settings: InputSettings = _player.input.settings
 	var before_class: StringName = _body.state.weapon_class
 	_options.button(&"class").pressed.emit()
 	await wait_physics_ticks(1)
@@ -187,20 +186,14 @@ func test_options_change_class_preset_curve_gyro_and_invert() -> void:
 	assert_ne(_body.state.weapon_class, before_class, "ADS weapon class changed on the next tick")
 	assert_true(_options.button(&"class").text.contains(String(_body.state.weapon_class).to_upper()),
 			_options.button(&"class").text)
-	var layout_before: int = _player.input.layout_index
-	_options.button(&"preset").pressed.emit()
-	assert_eq(_player.input.layout_index, (layout_before + 1) % _player.input.layouts.size())
-	var curve_before: InputSettings.ResponseCurve = settings.look_curve
-	_options.button(&"curve").pressed.emit()
-	assert_ne(settings.look_curve, curve_before)
-	var gyro_before: InputSettings.GyroMode = settings.gyro_mode
-	_options.button(&"gyro").pressed.emit()
-	assert_ne(settings.gyro_mode, gyro_before)
-	_options.button(&"invert").pressed.emit()
-	assert_true(settings.invert_y)
-	assert_true(_options.button(&"invert").text.ends_with("On"), _options.button(&"invert").text)
-	var shared: InputSettings = load("res://data/input/input_settings.tres") as InputSettings
-	assert_false(shared.invert_y, "the saved defaults are untouched")
+	_options.button(&"settings").pressed.emit()
+	assert_true(_options.settings_menu.visible, "settings open")
+	assert_true(_options.is_open())
+	assert_true(_player.input.suspended, "player input stays suspended in settings")
+	_options.settings_menu.close()
+	assert_true(_options.button(&"settings").has_focus(), "back on the course menu, on Settings")
+	_options.close()
+	assert_false(_player.input.suspended)
 
 
 func test_open_menu_holds_the_player_still() -> void:

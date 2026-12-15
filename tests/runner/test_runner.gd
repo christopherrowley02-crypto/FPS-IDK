@@ -16,6 +16,7 @@ var _failed_ids: PackedStringArray = []
 
 func _ready() -> void:
 	OS.add_logger(_logger)
+	_reset_user_settings()
 	_run.call_deferred()
 
 
@@ -95,6 +96,7 @@ func _run_test(test: TestCase, path: String, test_name: String) -> void:
 	_logger.take_errors()
 	_logger.take_warnings()
 	test._reset_for_test()
+	_reset_user_settings()
 	var started_us: int = Time.get_ticks_usec()
 	var problems: PackedStringArray = []
 	var ok: bool = await _call_with_timeout(test, &"before_each", test.timeout_seconds)
@@ -121,6 +123,15 @@ func _run_test(test: TestCase, path: String, test_name: String) -> void:
 	for w: String in _logger.take_warnings():
 		print("    warning: %s" % w)
 	_record(id, problems.is_empty(), elapsed_ms, problems)
+
+
+## Every test starts from the shipped settings, and nothing is written to the
+## machine's real settings file.
+func _reset_user_settings() -> void:
+	var settings: UserSettings = get_node_or_null(^"/root/Settings") as UserSettings
+	if settings != null:
+		settings.storage_path = ""
+		settings.reset_to_defaults()
 
 
 func _call_hook(test: TestCase, hook: StringName, id: String) -> bool:

@@ -1,7 +1,8 @@
 class_name LocalPlayer
 extends Node
-## The local player's rig: the simulated PlayerBody, the devices that drive it, the
-## first-person camera, movement sound and rumble, and the HUD. Later milestones add
+## The local player's rig: the simulated PlayerBody, the devices that drive it (with
+## the player's saved settings), the first-person camera, movement sound and rumble,
+## and the HUD. Later milestones add
 ## the weapon and spawn it through the match and network code.
 
 @onready var body: PlayerBody = $Body
@@ -21,6 +22,12 @@ var _spawn_yaw: float = 0.0
 func _ready() -> void:
 	input.body = body
 	body.input_provider = input.provider
+	var store: UserSettings = get_node_or_null(^"/root/Settings") as UserSettings
+	if store != null:
+		input.use_user_settings(store)
+		touch.set_touch_layout(store.touch_layout())
+		store.touch_layout_changed.connect(func() -> void: touch.set_touch_layout(store.touch_layout()))
+		store.controller_layout_changed.connect(controls_help.refresh)
 	camera.attach(body, input)
 	audio.attach(body)
 	rumble.attach(body, input.settings)

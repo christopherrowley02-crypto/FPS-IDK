@@ -6,6 +6,8 @@ extends Node
 ## every frame, so the camera can turn at the display rate while the sim reads the
 ## same absolute yaw and pitch each tick.
 
+signal suspended_changed(suspended: bool)
+
 @export var settings: InputSettings
 @export var layouts: Array[ControllerLayout] = []
 
@@ -43,14 +45,25 @@ func _ready() -> void:
 		tracker.joypad_disconnected.connect(_on_joypad_disconnected)
 
 
+## Uses one of this collector's own presets (standalone use and tests).
 func set_layout(index: int) -> void:
 	layout_index = clampi(index, 0, layouts.size() - 1)
 	controller.layout = layouts[layout_index]
 	controller.reset()
 
 
+## The controller bindings in use.
 func layout() -> ControllerLayout:
-	return layouts[layout_index]
+	return controller.layout
+
+
+## Uses the player's saved settings and controller bindings from now on. Edits to
+## them (settings menu) apply at once.
+func use_user_settings(store: UserSettings) -> void:
+	settings = store.input
+	controller.layout = store.controller_layout
+	controller.reset()
+	store.controller_layout_changed.connect(controller.reset)
 
 
 ## Touch HUD registers its source here.
@@ -84,11 +97,14 @@ func handle_event(event: InputEvent) -> bool:
 ## Hands input to a menu (true) or back to the player (false). Either way every
 ## device starts from nothing held, so a key held across the switch does nothing.
 func set_suspended(value: bool) -> void:
+	var changed: bool = value != suspended
 	suspended = value
 	for source: InputSource in sources():
 		source.reset()
 	if value:
 		set_mouse_captured(false)
+	if changed:
+		suspended_changed.emit(value)
 
 
 func set_mouse_captured(captured: bool) -> void:

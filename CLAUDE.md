@@ -58,11 +58,14 @@ src/sim/           authoritative simulation. movement/ (MovementSim step, config
 src/input/         devices -> InputSource -> LocalInputCollector -> one PlayerInput per tick;
                    ActiveInput autoload (device in use, glyph family); touch/ (TouchControls HUD)
 src/presentation/  camera/ (FirstPersonCamera), audio/, feedback/ (rumble), player/ (LocalPlayer rig)
+src/settings/      Settings autoload (UserSettings): saved input settings, bindings, HUD layouts
 src/ui/hud/        crosshair, ControlsHelp, ButtonGlyph
+src/ui/settings/   SettingsMenu (Controller / Touch / Look tabs), TouchLayoutEditor
 src/levels/        test_course/ (Milestone 1 course + options menu), render_check/ (Milestone 0)
 src/debug/         DebugOverlay autoload + FrameStats, PerfSnapshot, PerfBudget, movement lines
 tests/             runner/, support/ (MovementWorld fixture), unit, integration, project,
-                   sim/ (SPEC §3 numbers), input/, presentation/, levels/
+                   sim/ (SPEC §3 numbers), input/, presentation/, levels/, ui/
+                   (the runner resets the Settings autoload, memory only, before each test)
 tools/             bootstrap, run_tests, export_android, screenshot, gen_placeholder_audio
 docs/              SPEC, DECISIONS, PROGRESS, PLAYTEST, ASSETS, ASSETS_NEEDED
 ```

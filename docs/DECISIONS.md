@@ -285,3 +285,54 @@ You asked for a little more slide distance. The SPEC §3 start values (8.5 m/s l
 holds its launch speed longer before easing out. Measured on flat ground, the distance
 grows from 3.69 m to 4.05 m (+10%). The step to crouch speed at the end stays small:
 the last slide tick is at 3.05 m/s.
+
+## D-031 Saved settings and the settings menu (asked for after the first playtest)
+- **Storage.** The `Settings` autoload (`UserSettings`) holds the live input settings,
+  the controller bindings and three touch HUD layout slots. It writes
+  `user://settings.cfg` (a `ConfigFile`) after every change.
+- **Loading.** Values of the wrong type are ignored. Incomplete bindings keep the
+  preset. Touch buttons missing from a saved layout (new ones in later milestones) get
+  their default place.
+- **Tests.** The test runner switches the autoload to memory only and resets it before
+  every test, so tests never touch a real settings file.
+- **Shared objects.** The player's input collector, rumble and touch HUD use the saved
+  objects themselves, so a change applies at once with no restart.
+- **The menu.** Settings has three tabs:
+  - Controller: preset and press-to-bind.
+  - Touch: layout slot, edit, reset.
+  - Look: response curve, gyro, invert Y, vibration.
+  It opens from the course menu (≡ / Tab / Start).
+- **Navigation.** Every row is a button, so d-pad and A work everywhere. LB / RB switch
+  tabs; B, Circle or Esc goes back. While any menu is open the player's input is
+  suspended and the touch HUD hides.
+- **Ahead of schedule.** SPEC §11 puts menus, settings and the HUD editor in
+  Milestone 8. You asked for remapping and the HUD editor now, so they are built now on
+  the same code the Milestone 8 menus will use.
+
+## D-032 Controller remapping rules
+- **Starting point.** Start from a preset, then press an action row and then the button
+  or trigger you want for it.
+- **No unbound actions.** An input already used by another action swaps the two, so
+  every action always stays bound.
+- **Reserved.** Start (and Guide) is reserved for menus and cancels a binding. Pressing
+  a trigger past 60% picks that trigger. Sticks are ignored while binding, so they
+  cannot move menu focus.
+- **Naming.** Bindings that match a preset show its name; anything else shows "Custom".
+
+## D-033 Touch HUD editor
+- **Editing.** Drag any button or the move stick (with a finger or the mouse). The size
+  slider resizes the selected control: buttons 0.04–0.14, stick 0.07–0.18, as fractions
+  of the screen height. The opacity slider fades the whole HUD (0.15–1.0).
+- **Moving the stick.** Dragging the stick moves the whole zone where a thumb starts
+  it; the zone is drawn as an outline.
+- **Saving.** Work happens on a copy. Save stores it into the slot, Cancel discards it,
+  and Reset starts again from the default layout.
+- **Safe area.** Positions stay inside the screen's safe area, as fractions of it, so a
+  layout survives any phone shape.
+- **No controller editing.** The editor is touch and mouse only (dragging has no
+  controller equivalent). A pad can still reach Save and Cancel.
+
+## D-034 Touch button icons
+Jump, crouch/slide, ADS and the sprint-lock marker draw SVG icons
+(`assets/ui/touch/*.svg`, made for this project, CC0) instead of text. A button without
+an icon falls back to its name. Swapping the art means replacing the SVG files.

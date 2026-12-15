@@ -1,10 +1,20 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://src/input/touch/touch_controls.gd" id="1_1y2to"]
-[ext_resource type="Resource" path="res://data/input/touch_layout.tres" id="2_urhy8"]
+[ext_resource type="Script" path="res://src/input/touch/touch_controls.gd" id="1_eyc5h"]
+[ext_resource type="Resource" path="res://data/input/touch_layout.tres" id="2_j67w4"]
+[ext_resource type="Texture2D" path="res://assets/ui/touch/jump.svg" id="3_mjw1n"]
+[ext_resource type="Texture2D" path="res://assets/ui/touch/crouch.svg" id="4_u0ogl"]
+[ext_resource type="Texture2D" path="res://assets/ui/touch/ads.svg" id="5_kf0ft"]
+[ext_resource type="Texture2D" path="res://assets/ui/touch/sprint_lock.svg" id="6_nkwyg"]
 
-[node name="TouchControls" type="Control" unique_id=1265357770]
+[node name="TouchControls" type="Control" unique_id=272951576]
 layout_mode = 3
 anchors_preset = 0
-script = ExtResource("1_1y2to")
-touch_layout = ExtResource("2_urhy8")
+script = ExtResource("1_eyc5h")
+touch_layout = ExtResource("2_j67w4")
+icons = Dictionary[StringName, Texture2D]({
+&"_sprint_lock": ExtResource("6_nkwyg"),
+&"ads": ExtResource("5_kf0ft"),
+&"crouch": ExtResource("4_u0ogl"),
+&"jump": ExtResource("3_mjw1n")
+})

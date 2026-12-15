@@ -81,12 +81,13 @@ func _set_action(action: StringName, down: bool, is_sprinting: bool) -> void:
 ## Forgets the pad (unplugged): nothing stays held.
 func disconnect_device() -> void:
 	device = -1
-	sprint_engaged = false
-	_trigger_down.clear()
 	reset()
 
 
+## Nothing held, sprint not engaged, triggers read afresh (layout changes, menus).
 func reset() -> void:
 	super.reset()
+	sprint_engaged = false
+	_trigger_down.clear()
 	sprint_engaged = false
 	_trigger_down.clear()

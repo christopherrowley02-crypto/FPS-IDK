@@ -1,22 +1,21 @@
 class_name CourseOptions
 extends Control
-## Test-course menu: ADS weapon class, controller preset, look curve, gyro mode,
-## invert Y and back to start. Opens with Tab, the controller's Start button or the
-## ≡ touch button. Every option is a button, so a controller navigates it with the
-## d-pad and A/Cross (focus is visible) and touch taps it. Changes last for this run;
-## saved settings arrive with the settings menus in Milestone 8.
+## Test-course menu: ADS weapon class, Settings (controller bindings, touch HUD
+## layouts, look options; saved) and back to start. Opens with Tab, the controller's
+## Start button or the ≡ touch button. Every option is a button, so a controller
+## navigates it with the d-pad and A/Cross (focus is visible) and touch taps it.
+## While open, the player's input is suspended.
 
 signal reset_requested
 
-const CURVES: PackedStringArray = ["Linear", "Standard", "Dynamic"]
-const GYRO: PackedStringArray = ["Off", "ADS only", "Always"]
-const OPTIONS: Array[StringName] = [&"class", &"preset", &"curve", &"gyro", &"invert", &"reset", &"close"]
+const OPTIONS: Array[StringName] = [&"class", &"settings", &"reset", &"close"]
 
 var player: LocalPlayer
 var _panel: PanelContainer
 var _menu_button: Button
 var _buttons: Dictionary[StringName, Button] = {}
 var _class_index: int = 0
+var settings_menu: SettingsMenu
 
 
 func _ready() -> void:
@@ -55,11 +54,14 @@ func _ready() -> void:
 		box.add_child(b)
 		_buttons[id] = b
 	_panel.hide()
+	settings_menu = SettingsMenu.new()
+	add_child(settings_menu)
+	settings_menu.closed.connect(_on_settings_closed)
 	_refresh()
 
 
 func is_open() -> bool:
-	return _panel.visible
+	return _panel.visible or settings_menu.visible
 
 
 func toggle() -> void:
@@ -81,6 +83,8 @@ func open() -> void:
 
 
 func close() -> void:
+	if settings_menu.visible:
+		settings_menu.close()
 	var focused: Control = get_viewport().gui_get_focus_owner()
 	if focused != null:
 		focused.release_focus()
@@ -114,21 +118,14 @@ func _sorted_classes() -> Array[StringName]:
 func _on_pressed(id: StringName) -> void:
 	if player == null:
 		return
-	var settings: InputSettings = player.input.settings
 	match id:
 		&"class":
 			var classes: Array[StringName] = _sorted_classes()
 			_class_index = (_class_index + 1) % classes.size()
 			player.body.equip_weapon_class(classes[_class_index])
-		&"preset":
-			player.input.set_layout((player.input.layout_index + 1) % player.input.layouts.size())
-			player.controls_help.refresh()
-		&"curve":
-			settings.look_curve = ((settings.look_curve + 1) % CURVES.size()) as InputSettings.ResponseCurve
-		&"gyro":
-			settings.gyro_mode = ((settings.gyro_mode + 1) % GYRO.size()) as InputSettings.GyroMode
-		&"invert":
-			settings.invert_y = not settings.invert_y
+		&"settings":
+			_panel.hide()
+			settings_menu.open()
 		&"reset":
 			reset_requested.emit()
 			close()
@@ -140,17 +137,20 @@ func _on_pressed(id: StringName) -> void:
 func _refresh() -> void:
 	if _buttons.is_empty() or player == null:
 		return
-	var settings: InputSettings = player.input.settings
 	var classes: Array[StringName] = _sorted_classes()
 	var current: StringName = classes[_class_index]
 	_buttons[&"class"].text = "ADS weapon class: %s (%.1f m/s)" % [String(current).to_upper(),
 			player.body.config.ads_speed(current)]
-	_buttons[&"preset"].text = "Controller preset: %s" % player.input.layout().display_name
-	_buttons[&"curve"].text = "Look curve: %s" % CURVES[settings.look_curve]
-	_buttons[&"gyro"].text = "Gyro aiming: %s" % GYRO[settings.gyro_mode]
-	_buttons[&"invert"].text = "Invert look Y: %s" % ("On" if settings.invert_y else "Off")
+	_buttons[&"settings"].text = "Settings…"
 	_buttons[&"reset"].text = "Back to start"
 	_buttons[&"close"].text = "Close"
+
+
+func _on_settings_closed() -> void:
+	if player == null:
+		return
+	_panel.show()
+	_buttons[&"settings"].grab_focus()
 
 
 ## Called by the level once the player exists.
