@@ -1,0 +1,41 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/debug/debug_overlay.gd" id="1_overlay"]
+[ext_resource type="Resource" path="res://data/debug/perf_budget.tres" id="2_budget"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
+bg_color = Color(0.04, 0.05, 0.07, 0.72)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+content_margin_left = 8.0
+content_margin_top = 6.0
+content_margin_right = 8.0
+content_margin_bottom = 6.0
+
+[sub_resource type="SystemFont" id="SystemFont_mono"]
+font_names = PackedStringArray("DejaVu Sans Mono", "Roboto Mono", "Droid Sans Mono", "Menlo", "Consolas", "monospace")
+
+[node name="DebugOverlay" type="CanvasLayer"]
+layer = 128
+script = ExtResource("1_overlay")
+budget = ExtResource("2_budget")
+
+[node name="Panel" type="PanelContainer" parent="."]
+offset_left = 8.0
+offset_top = 8.0
+offset_right = 16.0
+offset_bottom = 16.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="Text" type="RichTextLabel" parent="Panel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_fonts/normal_font = SubResource("SystemFont_mono")
+theme_override_font_sizes/normal_font_size = 13
+bbcode_enabled = true
+fit_content = true
+scroll_active = false
+autowrap_mode = 0
