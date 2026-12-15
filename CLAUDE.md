@@ -51,20 +51,26 @@ has been checked (see PROGRESS.md).
 
 ## Architecture map
 ```
-project.godot            settings (generated keys only; tests guard them)
-export_presets.cfg       "Android" preset (arm64, prebuilt template, no Gradle)
-data/                    .tres balance/config data (debug/perf_budget.tres)
-src/core/                engine-agnostic helpers (build_info.gd)
-src/debug/               DebugOverlay autoload + FrameStats, PerfSnapshot, PerfBudget
-src/levels/render_check/ Milestone 0 main scene (renderer/scale check, no gameplay)
-tests/runner/            test runner scene, TestCase base, ErrorCaptureLogger
-tests/{unit,integration,project}/   tests
-tools/                   bootstrap, run_tests, export_android, screenshot (not exported)
-docs/                    SPEC, DECISIONS, PROGRESS, ASSETS, ASSETS_NEEDED
+project.godot      settings (generated keys only; tests guard them). Main scene: test course
+data/              .tres tunables: movement/, camera/, input/ (+ controller_layouts/), feedback/, debug/
+src/sim/           authoritative simulation. movement/ (MovementSim step, config, state),
+                   player/ (PlayerBody: CharacterBody3D stepped once per tick, emits signals)
+src/input/         devices -> InputSource -> LocalInputCollector -> one PlayerInput per tick;
+                   ActiveInput autoload (device in use, glyph family); touch/ (TouchControls HUD)
+src/presentation/  camera/ (FirstPersonCamera), audio/, feedback/ (rumble), player/ (LocalPlayer rig)
+src/ui/hud/        crosshair, ControlsHelp, ButtonGlyph
+src/levels/        test_course/ (Milestone 1 course + options menu), render_check/ (Milestone 0)
+src/debug/         DebugOverlay autoload + FrameStats, PerfSnapshot, PerfBudget, movement lines
+tests/             runner/, support/ (MovementWorld fixture), unit, integration, project,
+                   sim/ (SPEC §3 numbers), input/, presentation/, levels/
+tools/             bootstrap, run_tests, export_android, screenshot, gen_placeholder_audio
+docs/              SPEC, DECISIONS, PROGRESS, PLAYTEST, ASSETS, ASSETS_NEEDED
 ```
-Planned layout from Milestone 1 onwards (DECISIONS D-012): `src/sim/` (authoritative
-simulation), `src/net/` (transports, replication), `src/input/` (devices → per-tick input
-commands), `src/presentation/` (camera, viewmodel, audio, VFX), `src/ui/`, `src/bots/`.
+- Sim never references presentation. Presentation reads `body.state` and listens to
+  `PlayerBody` signals. `src/net/` (loopback, then ENet) arrives in Milestone 3 (D-028).
+- `PlayerBody.simulate()` only runs inside a physics frame. Tests: `await
+  wait_physics_ticks(1)` at the start of each test, then step synchronously.
+- Parsed input events (`Input.parse_input_event`) apply after `await wait_frames(2)`.
 
 ## Debug overlay
 Autoload `DebugOverlay`. F3, or hold the top-centre strip of the screen for 0.8 s.

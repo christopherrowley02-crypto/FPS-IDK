@@ -212,3 +212,68 @@ and Y = screen up, counter-clockwise positive, giving yaw rate = +Y and pitch ra
 Gyro is off by default, with Always and ADS-only modes and its own sensitivity (1.4)
 and ADS multiplier. The direction must still be confirmed on a real phone.
 `input_devices/sensors/enable_gyroscope` is on.
+
+## D-025 First-person camera
+- **FOV.** 82° horizontal on a 16:9 screen, inside SPEC §9's 70–100 range. The camera
+  keeps its height (Hor+), so wider phones see more at the sides, never less. The FOV
+  setting arrives with the settings menus in Milestone 8.
+- **Placement.** The camera is `top_level` and placed every rendered frame from the
+  body's interpolated transform, with yaw and pitch read from the input collector. Look
+  therefore turns at the display rate, and movement is smooth at 60 Hz ticks.
+- **Smoothing.** Eye height blends between stances at 14/s, and drops into a slide at
+  20/s (the slide's "short camera dip"). Stair steps are smoothed at 16/s, so a 0.35 m
+  step never jumps the view.
+- **FOV pushes.** Slide +7°, tactical sprint +5°, sprint +2°, blending at 9/s.
+- **ADS.** ADS narrows the FOV to ×0.8 over 0.18 s. This is a stand-in: weapons bring
+  their own zoom and ADS time in Milestone 2.
+- **Landing dip.** Landings faster than 4 m/s dip the eye by 0.012 m per m/s, at most
+  9 cm, recovering at 9/s. An ordinary jump dips about 3 cm; a jump onto a box does not.
+- All values are in `data/camera/camera.tres`.
+
+## D-026 Movement feedback
+- **Rumble.** The pad rumbles only while a controller is the device in use and
+  vibration is on. It is scaled by the player's strength setting (0.7). Effects are
+  landings above 5 m/s, slide start, mantle and tactical sprint start. Values are in
+  `data/feedback/rumble.tres`.
+- **Slide sound.** A placeholder scrape made by `tools/gen_placeholder_audio.gd` (CC0,
+  fixed seed). It starts on the slide's first tick and fades out over 80 ms when the
+  slide ends.
+
+## D-027 Test course
+- **Construction.** The course is built at load by `CourseBuilder` from boxes. All boxes
+  of one material are merged into one mesh, giving 4 meshes in total. The collision
+  shapes sit on one static body. The layout numbers (positions, step and ledge heights,
+  gap widths) are course content, not balance.
+- **Labels from the config.** The "too high" labels read `max_step_height` and
+  `mantle_max_height` from the movement config, so they stay true if those values change.
+- **Stations.**
+  - Speed lane: a mark every 5 m.
+  - Stairs: 0.15 / 0.25 / 0.35 / 0.45 m.
+  - Ledges: 0.9 / 1.2 / 1.4 / 1.6 / 2.0 m.
+  - Crouch tunnel: 1.5 m.
+  - Slide-only gap: 1.1 m.
+  - Jump gaps on 1 m platforms: 2.5 / 3.5 / 4.5 m (walk / sprint / tactical sprint).
+  - 25° ramp.
+  - Strafe pillars.
+  Tests check that the tunnels fit exactly the stances they are labelled for, and that
+  each gap can be crossed by the move its label names.
+- **Measured cost.** 49 draw calls and 4.1k triangles under GL Compatibility; 31 draw
+  calls under Mobile (lavapipe).
+- **Options menu.** Tab, Start or the ≡ button opens it. It cycles ADS weapon class,
+  controller preset, look curve and gyro mode, toggles invert Y, and has "Back to start".
+  Choices last for the run only; saved settings come with the Milestone 8 menus. While
+  it is open the player's input is suspended, so keys and sticks drive only the menu.
+
+## D-028 Offline play before the loopback server exists
+In Milestone 1 the local `PlayerBody` is the authoritative simulation. It is fed only
+`PlayerInput` commands through an `InputProvider`, never device state. The loopback
+transport is the local server and client in one process (D-012). It arrives with the
+match loop in Milestone 3, where the round, bomb and bot state first need a server.
+Putting it in place is a transport change on the same commands: the client keeps
+predicting with the same `MovementSim.step`, and the server replays the same commands.
+
+## D-029 Key names in prompts
+On Windows, macOS, X11 and Wayland, prompts show the key's label in the user's own
+keyboard layout (`DisplayServer.keyboard_get_label_from_physical`). Elsewhere (Android
+with a keyboard, headless) they show the US QWERTY name, because that method is only
+implemented on those display servers (4.8 class reference).
