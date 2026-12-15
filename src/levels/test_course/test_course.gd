@@ -10,6 +10,7 @@ extends Node3D
 const SPAWN_POSITION: Vector3 = Vector3(0, 0, 2)
 const SPAWN_YAW: float = 0.0
 const HALF_SIZE: float = 50.0
+const RANGE_SCENE: String = "res://src/levels/firing_range/firing_range.tscn"
 
 ## Lane x positions and fronts (the player starts facing -Z).
 const STAIR_HEIGHTS: Array[float] = [0.15, 0.25, 0.35, 0.45]
@@ -30,6 +31,8 @@ func _ready() -> void:
 	builder.finish()
 	options.set_player(player)
 	options.reset_requested.connect(_on_reset_requested)
+	options.add_level_option(&"range", func() -> String: return "Go to the firing range",
+			func() -> void: get_tree().change_scene_to_file.call_deferred(RANGE_SCENE))
 	player.place(SPAWN_POSITION, SPAWN_YAW)
 
 

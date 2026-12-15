@@ -13,7 +13,7 @@ config_version=5
 config/name="Zero Bravo: Blackout"
 config/description="5v5 Search & Destroy mobile FPS."
 config/version="0.0.1"
-run/main_scene="res://src/levels/test_course/test_course.tscn"
+run/main_scene="res://src/levels/firing_range/firing_range.tscn"
 config/features=PackedStringArray("4.8", "Mobile")
 config/icon="res://icon.svg"
 

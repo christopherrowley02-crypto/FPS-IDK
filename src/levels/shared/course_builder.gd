@@ -6,13 +6,16 @@ extends RefCounted
 ## StandardMaterial3D, which the Mobile and Compatibility renderers both draw.
 ## Placeholder art (docs/ASSETS_NEEDED.md).
 
-enum Mat { FLOOR, BLOCK, WALL, MARK }
+enum Mat { FLOOR, BLOCK, WALL, MARK, WOOD, METAL, CONCRETE }
 
 const COLORS: Dictionary[Mat, Color] = {
 	Mat.FLOOR: Color(0.62, 0.62, 0.6),
 	Mat.BLOCK: Color(0.85, 0.52, 0.25),
 	Mat.WALL: Color(0.42, 0.5, 0.6),
 	Mat.MARK: Color(0.95, 0.8, 0.2),
+	Mat.WOOD: Color(0.58, 0.4, 0.22),
+	Mat.METAL: Color(0.6, 0.63, 0.66),
+	Mat.CONCRETE: Color(0.5, 0.5, 0.48),
 }
 ## Metres covered by one repeat of the grid texture (lines every metre inside it).
 const GRID_TILE_METERS: float = 4.0
@@ -43,6 +46,26 @@ func box(center: Vector3, size: Vector3, mat: Mat, solid: bool = true, basis: Ba
 		shape.shape = b
 		shape.transform = xf
 		collision.add_child(shape)
+
+
+## A solid box of a bullet surface (SurfaceConfig id, see Hitscan.SURFACE_META) with
+## its own static body. Boxes added with box() are the default surface (concrete).
+func surface_box(center: Vector3, size: Vector3, surface: StringName, mat: Mat) -> StaticBody3D:
+	var xf: Transform3D = Transform3D(Basis.IDENTITY, center)
+	_add_box_mesh(xf, size, mat)
+	var body: StaticBody3D = StaticBody3D.new()
+	body.name = "Surface_%s" % surface
+	body.collision_layer = 1
+	body.collision_mask = 0
+	body.position = center
+	body.set_meta(Hitscan.SURFACE_META, surface)
+	var shape: CollisionShape3D = CollisionShape3D.new()
+	var b: BoxShape3D = BoxShape3D.new()
+	b.size = size
+	shape.shape = b
+	body.add_child(shape)
+	root.add_child(body)
+	return body
 
 
 ## A box standing on the floor: footprint centred at (x, z), `height` tall.

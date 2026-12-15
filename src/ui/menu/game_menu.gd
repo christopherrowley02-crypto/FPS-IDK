@@ -74,7 +74,8 @@ func toggle() -> void:
 		open()
 
 
-func open() -> void:
+## Opens the menu with option `focus` selected.
+func open(focus: StringName = OPTIONS[0]) -> void:
 	_panel.show()
 	_refresh()
 	_panel.reset_size()
@@ -82,7 +83,12 @@ func open() -> void:
 	if player != null:
 		player.touch.release_all()
 		player.input.set_suspended(true)
-	_buttons[OPTIONS[0]].grab_focus()
+	_buttons[focus].grab_focus()
+
+
+## Replaces the title line (empty: back to title_text).
+func set_title(text: String) -> void:
+	_title.text = text if not text.is_empty() else title_text
 
 
 func close() -> void:

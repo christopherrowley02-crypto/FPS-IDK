@@ -89,3 +89,78 @@ update the test that holds it (`tests/sim/test_movement_config.gd`).
 | Sprint lock too easy / hard to hit | `touch_layout.tres` | `sprint_lock_distance` (1.5 radii), `sprint_unlock_pull` (0.4) | |
 | Touch buttons in the wrong place | `touch_layout.tres` | `buttons`: (x, y, radius) as screen fractions | |
 | Slide sound fade | `src/presentation/player/local_player.tscn`, Audio node | `fade_out_time` (0.08) | seconds |
+
+## Milestone 2: weapons, hit feedback, firing range
+
+### How to run it
+- The game now opens in the **firing range**. The menu (≡, Tab or Start) has:
+  - weapon 1 and weapon 2 (MK4 Carbine, H-5, R700 Long)
+  - Return fire on/off, Reset targets
+  - Go to the movement course, Settings, Back to start
+- **Fire, aim and reload on each device:**
+  - Keyboard and mouse: left mouse fires, right mouse aims, R reloads, Q or the wheel
+    swaps.
+  - Controller: the preset's triggers, X/□ to reload, Y/△ to swap.
+  - Touch: the fire button on the right (drag it to look), ADS, and reload and swap
+    along the bottom edge, left of fire. In Settings › Touch, choose the fire mode (manual, ADS-on-fire or
+    auto-fire) and turn on the left fire button.
+- **The TTK readout** (top centre) shows each kill:
+  - time from first hit to kill, in ms and ticks
+  - shots and hits per zone
+  - whether it matches the table, which is shown under it for the gun in hand
+
+### The 5 minutes
+1. **MK4, 1 min.** Start at the 10 m dummy, then the 45 m one.
+   - Aim and hold the trigger for a whole magazine at the far wall, and watch the
+     pattern (up, then a sway left and right). Then tap-fire.
+   - Kill the 10 m dummy with 4 body shots. The readout should say "matches the table"
+     (233 ms, 14 ticks).
+   - Ask yourself: does the recoil feel learnable? Is aiming down sights fast enough?
+2. **H-5, 1 min.** Use the 15 m and 20 m dummies (the drop-off is at 18 m).
+   - The kill takes 4 shots at 15 m and 5 at 20 m.
+   - Hip-fire while strafing at 5 m.
+   - Ask yourself: does it feel faster to handle than the MK4?
+3. **R700, 1 min.**
+   - Scope the 80 m dummy and hit it in the body: one shot. Then hit a leg: two shots.
+   - Notice the bolt between shots, and switch to your other gun mid-bolt.
+   - Try a quick-scope at 10 m.
+   - Ask yourself: is the scope-in (0.45 s) too slow or too fast?
+4. **Cover and the muzzle wall, 1 min.**
+   - Shoot the dummies through the wood panel (70% damage) and the metal panel (60%).
+     Concrete stops everything.
+   - Stand on the yellow mark just behind the low wall right of the start, and fire at
+     the dummy beyond it. Fire from the hip, which hits the wall, then aim, which
+     clears it.
+5. **Feedback, 1 min.**
+   - Track the moving target (4.8 m/s).
+   - Turn Return fire on: you take damage from a sentry 42 m away. The red arc shows
+     where it is. Go down, then press Back to start.
+   - Listen for distinct body, head and kill sounds, and check the bullet holes and
+     puffs on each surface.
+   - Watch the gun's sway, bob, sprint pose and slide tilt, and the tactical and empty
+     reloads.
+
+### If you dislike… change this
+| What | File | Value now |
+|---|---|---|
+| Recoil too strong or weak (MK4) | `data/weapons/mk4.tres` | `recoil_pattern` (degrees per shot, x = right, y = up), `recoil_random` (0.06, 0.05) |
+| Recoil comes back too fast or slow | `data/weapons/mk4.tres` / `h5.tres` | `recoil_recovery_delay` 0.1 s, `recoil_recovery_rate` 15 °/s |
+| Aiming down sights too slow | `data/weapons/*.tres` | `ads_time`: MK4 0.25, H-5 0.2, R700 0.45 s |
+| Zoom when aimed | `data/weapons/*.tres` | `ads_zoom`: MK4 1.3, H-5 1.2, R700 4.0 |
+| Hip fire too wide or tight | `data/weapons/*.tres` | `hip_spread`: MK4 3.0°, H-5 2.0°, R700 7.0°; extra when moving `hip_spread_moving` (MK4 1.5°) |
+| Scope sway (R700) | `data/weapons/r700.tres` | `ads_sway` 0.25° |
+| Reload too long | `data/weapons/*.tres` | MK4 `tactical_reload_time` 2.0 / `empty_reload_time` 2.6 s; H-5 1.8 / 2.3; R700 2.8 / 3.4 |
+| Firing too slow out of sprint | `data/weapons/*.tres` | MK4 `sprint_to_fire_time` 0.2 s, `tactical_sprint_to_fire_time` 0.3 s, `slide_to_fire_time` 0.12 s |
+| Gun too big, close or off to the side | `data/weapons/visuals/mk4.tres` (h5, r700) | `hip_position` (0.15, -0.165, -0.36) m |
+| Gun kicks too much on screen | `data/weapons/visuals/*.tres` | MK4 `kick_back` 0.9, `kick_pitch` 60, `kick_yaw` 25, `kick_roll` 40; `ads_kick_scale` 0.45 |
+| Screen rolls on each shot | `data/weapons/visuals/*.tres` | `camera_roll_deg` 0.35 (MK4) |
+| Gun sways too much when turning | `data/presentation/view_model.tres` | `look_sway_per_dps` 0.012, `look_sway_max_deg` 4.0 |
+| Gun bob or tilt when moving | `data/presentation/view_model.tres` | `bob_amount` (0.012, 0.01) m, `strafe_tilt_deg` 3.0 |
+| Sprint pose | `data/presentation/view_model.tres` | `sprint_position` (-0.03, -0.03, 0.03), `sprint_rotation_deg` (-10, 25, 8) |
+| Muzzle flash | `data/weapons/visuals/*.tres`, `view_model.tres` | `flash_size` 0.14 m (MK4), `flash_time` 0.045 s |
+| Hit marker size or time | `data/presentation/hud.tres` | `hit_size` 0.016, `hit_time` 0.3 s, `kill_scale` 1.5 |
+| Damage arc stays too long | `data/presentation/hud.tres` | `damage_time` 1.6 s, `damage_flash_alpha` 0.45 |
+| Gun too loud or quiet | `data/presentation/combat_audio.tres` | `shot_volume_db` -2, `tail_volume_db` -8, `hit_volume_db` -3 |
+| Shot rumble (controller) | `data/weapons/visuals/*.tres` | `shot_rumble` (0.25, 0.1, 0.05) = weak motor, strong motor, seconds |
+| Targets stand up too soon | `data/levels/firing_range.tres` | `target_reset_time` 3.0 s |
+| Return fire too easy or hard | `data/levels/firing_range.tres` | `sentry_aim_error_deg` 1.2, `sentry_reaction_time` 0.6 s, `sentry_burst_time` 0.4 s, `sentry_pause_time` 1.6 s |

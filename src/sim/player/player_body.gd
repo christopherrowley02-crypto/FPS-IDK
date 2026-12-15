@@ -26,6 +26,8 @@ var last_input: PlayerInput = PlayerInput.new()
 
 ## The weapons, if this body carries any. Their class sets the ADS move speed.
 var combat: PlayerCombat
+## Hit points, if this body has them (a "Health" child). A dead body takes no input.
+var health: Health
 
 var _tick: int = 0
 var _shape: CylinderShape3D
@@ -44,6 +46,7 @@ func _ready() -> void:
 	state.ground_y = global_position.y
 	state.yaw = rotation.y
 	combat = get_node_or_null(^"Combat") as PlayerCombat
+	health = get_node_or_null(^"Health") as Health
 
 
 func _physics_process(_delta: float) -> void:
@@ -61,6 +64,10 @@ func simulate(input: PlayerInput) -> void:
 	if not Engine.is_in_physics_frame():
 		push_error("PlayerBody.simulate() must run inside a physics frame")
 		return
+	if health != null and not health.alive:
+		var still: PlayerInput = PlayerInput.make(Vector2.ZERO, input.yaw, 0)
+		still.pitch = input.pitch
+		input = still
 	last_input = input
 	if combat != null:
 		combat.begin_tick()

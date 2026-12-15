@@ -113,6 +113,12 @@ func is_overlay_visible() -> bool:
 	return visible
 
 
+## The overlay panel's rect in canvas coordinates, or an empty rect while hidden
+## (so HUD panels can keep clear of it).
+func panel_rect() -> Rect2:
+	return _panel.get_rect() if visible else Rect2()
+
+
 ## Adds or replaces a named line, e.g. set_line("speed", "6.4 m/s").
 func set_line(key: String, text: String) -> void:
 	_extra_lines[key] = text

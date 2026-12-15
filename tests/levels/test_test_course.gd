@@ -49,8 +49,13 @@ func _place(pos: Vector3) -> void:
 		return b.state.mode == MovementState.Mode.GROUND, 240)
 
 
-func test_is_the_main_scene() -> void:
-	assert_eq(ProjectSettings.get_setting("application/run/main_scene"), COURSE)
+func test_menu_leads_to_the_firing_range() -> void:
+	await wait_physics_ticks(1)
+	_options.open()
+	var b: Button = _options.button(&"range")
+	assert_eq(b.text, "Go to the firing range")
+	assert_true(ResourceLoader.exists(TestCourse.RANGE_SCENE))
+	_options.close()
 
 
 func test_player_starts_on_the_start_mark_on_the_ground() -> void:
@@ -64,7 +69,11 @@ func test_player_starts_on_the_start_mark_on_the_ground() -> void:
 func test_geometry_is_merged_into_one_mesh_per_material() -> void:
 	await wait_physics_ticks(1)
 	var meshes: Array[Node] = _course.geometry.find_children("*", "MeshInstance3D", true, false)
-	assert_eq(meshes.size(), CourseBuilder.Mat.size(), "one draw per material (plus shadow passes)")
+	var materials: Dictionary[Material, bool] = {}
+	for mesh: Node in meshes:
+		materials[(mesh as MeshInstance3D).mesh.surface_get_material(0)] = true
+	assert_eq(materials.size(), meshes.size(), "one draw per material used (plus shadow passes)")
+	assert_true(meshes.size() <= CourseBuilder.Mat.size())
 	var lights: Array[Node] = _course.find_children("*", "Light3D", true, false)
 	var shadowed: int = 0
 	for light: Node in lights:

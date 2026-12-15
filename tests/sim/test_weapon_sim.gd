@@ -94,6 +94,33 @@ func test_automatic_fire_matches_rpm() -> void:
 			"29 intervals: %d ticks vs %.1f ideal" % [_shot_ticks[-1] - _shot_ticks[0], ideal])
 
 
+## Counted from the first shot of a burst, shot n comes on the first tick at or after
+## n fire intervals: never early (a banked remainder) and never a tick late.
+func _assert_on_cadence(label: String) -> void:
+	var interval: float = _c().weapon().fire_interval() / _dt
+	assert_true(_shot_ticks.size() >= 5, "%s: %d shots" % [label, _shot_ticks.size()])
+	for n: int in range(1, _shot_ticks.size()):
+		assert_eq(_shot_ticks[n] - _shot_ticks[0], ceili(n * interval - 1e-4),
+				"%s: shot %d after %.2f intervals' worth of ticks" % [label, n, n * interval])
+
+
+func test_a_trigger_held_while_the_weapon_cannot_fire_banks_no_time() -> void:
+	await wait_physics_ticks(1)
+	_run(SPRINT, 40, FORWARD)
+	_run(SPRINT | FIRE, 40, FORWARD)
+	_assert_on_cadence("held through sprint-to-fire")
+	_spawn([CombatWorld.MK4, CombatWorld.H5])
+	_run(FIRE, 3)
+	_step(RELOAD)
+	_run(FIRE, 200)
+	_shot_ticks = _shot_ticks.slice(3)
+	_assert_on_cadence("held through a reload")
+	_spawn([CombatWorld.MK4, CombatWorld.H5])
+	_step(SWAP)
+	_run(FIRE, 120)
+	_assert_on_cadence("held through a swap")
+
+
 func test_bolt_action_needs_a_fresh_press_and_cycles() -> void:
 	await wait_physics_ticks(1)
 	_spawn([CombatWorld.R700, CombatWorld.MK4])

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="RangeConfig" format=3]
+
+[ext_resource type="Script" path="res://src/levels/firing_range/range_config.gd" id="1_range"]
+[ext_resource type="Resource" path="res://data/weapons/h5.tres" id="2_h5"]
+
+[resource]
+script = ExtResource("1_range")
+target_reset_time = 3.0
+mover_speed = 4.8
+mover_span = 12.0
+sentry_weapon = ExtResource("2_h5")
+sentry_burst_time = 0.4
+sentry_pause_time = 1.6
+sentry_reaction_time = 0.6
+sentry_aim_error_deg = 1.2
+sentry_aim_height = 1.2

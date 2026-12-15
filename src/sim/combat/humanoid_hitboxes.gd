@@ -2,6 +2,8 @@ class_name HumanoidHitboxes
 extends Node3D
 ## Builds a soldier's hit zones from a HitboxLayout: head, torso, two arms, two legs.
 ## Its origin is at the feet. set_height_scale() squashes the zones for crouch and slide.
+## The zones stop catching bullets while their Health is dead, and catch them again
+## when it is restored.
 
 @export var layout: HitboxLayout
 @export var health: Health
@@ -30,6 +32,9 @@ func _ready() -> void:
 		leg.radius = l.leg_radius
 		leg.height = l.leg_top_y
 		_add(&"LegL" if side < 0.0 else &"LegR", HitZone.LIMB, leg, Vector3(side * l.leg_offset_x, l.leg_top_y * 0.5, 0))
+	health.died.connect(func(_info: DamageInfo) -> void: _set_active(false))
+	health.restored.connect(func() -> void: _set_active(true))
+	_set_active(health.alive)
 
 
 func _add(node_name: StringName, zone: StringName, shape: Shape3D, pos: Vector3) -> void:
@@ -54,6 +59,16 @@ func set_height_scale(value: float) -> void:
 	_height_scale = value
 	for i: int in boxes.size():
 		boxes[i].position.y = _base_y[i] * value
+
+
+## True while the zones catch bullets (their Health is alive).
+func is_active() -> bool:
+	return not boxes.is_empty() and boxes[0].collision_layer != 0
+
+
+func _set_active(on: bool) -> void:
+	for box: Hitbox in boxes:
+		box.collision_layer = PhysicsLayers.HITBOXES if on else 0
 
 
 ## Physics RIDs of every zone, to keep a shooter's own bullets out of them.

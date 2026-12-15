@@ -336,3 +336,128 @@ the last slide tick is at 3.05 m/s.
 Jump, crouch/slide, ADS and the sprint-lock marker draw SVG icons
 (`assets/ui/touch/*.svg`, made for this project, CC0) instead of text. A button without
 an icon falls back to its name. Swapping the art means replacing the SVG files.
+
+## D-035 R700 limbs take 0.8x
+SPEC §4 gives limbs 0.9x, but the R700 row says "1 torso or head". At 0.9x its 120
+damage would kill with one shot to a leg too (108). The R700 alone uses 0.8x for limbs
+(96 damage, 2 shots), so the table row holds. Every other weapon keeps 0.9x. The value
+lives in `data/weapons/r700.tres`.
+
+## D-036 Fire timing on 60 Hz ticks
+- **Cadence.** A shot fires on the first tick at or after its time. The cooldown keeps
+  the leftover part of a tick for the next shot, so a held trigger fires at the weapon's
+  rate on average. At 800 RPM (4.5 ticks a shot) the gaps alternate 5 and 4 ticks.
+- **No banked time.** The leftover is kept only if a shot takes it on that tick.
+  Holding the trigger while the gun cannot fire (sprint-to-fire, a swap, a reload)
+  banks nothing, so the first shots after it are never early. The firing-range
+  screenshots showed 4 MK4 shots in 13 ticks instead of 14 after a held trigger. That
+  is fixed, and a test covers it.
+- **The table's tick column.** The TTK table rounds the ideal up to whole ticks: from
+  the first shot of a burst, the simulation hits exactly that. A kill whose first hit
+  comes mid-burst can land one tick sooner. That is within the SPEC §11 gate of one
+  tick, and the range readout names it.
+
+## D-037 Recoil, sway and the view
+Recoil and ADS sway move the aim point. The camera shows that same offset
+(interpolated), so the centre of the screen is always where the next shot goes, which
+is SPEC §4's "accurate to the sight". The pattern is a fixed list per weapon plus a
+small seeded random part (the seed comes from the shot count, so a replay gives the
+same shots). Recovery starts after `recoil_recovery_delay` and pulls back at
+`recoil_recovery_rate` degrees per second. Hip fire adds a spread cone (bigger when
+moving or in the air). ADS has no hidden bloom.
+
+## D-038 Reloads and swaps
+- **Two reloads.** Tactical and empty reloads have their own total and magazine-in
+  times. The rounds go in at magazine-in.
+- **Cancelling.** After the magazine is in, fire or ADS ends the reload at once (SPEC
+  §4). Before that, only a swap cancels it (swap-cancel), and the rounds are not added.
+- **Automatic reload.** An empty magazine reloads by itself. A reload press while the
+  gun is busy is kept for `reload_buffer_time` (0.1 s).
+- **Swap.** A swap lowers, changes the weapon, then raises. It keeps the old weapon's
+  bolt cycle, and recoil resets with the weapon change.
+- **Sprint and slide.** Both hold fire back: `sprint_to_fire_time`,
+  `tactical_sprint_to_fire_time` and `slide_to_fire_time` per weapon.
+
+## D-039 Penetration and the muzzle check
+- **Penetration.** A collider names its surface with metadata (`Hitscan.SURFACE_META`).
+  Wood (up to 0.2 m) and sheet metal (up to 0.06 m) let a bullet through at 0.7x and
+  0.6x damage. Anything thicker, and concrete, stops it. One bullet passes at most
+  2 surfaces (`max_penetrations`).
+- **Muzzle check.** Shots trace from the eye. Then the line from the eye to the muzzle,
+  and from the muzzle to the point the eye ray hit, must be clear of level geometry;
+  otherwise the bullet hits the cover in front of the muzzle. A hip-fired muzzle sits
+  lower than an aimed one, so a chest-high wall can stop hip fire but not aimed fire.
+  The firing range has a wall built to show exactly that.
+
+## D-040 Touch firing
+Touch has a right fire button (also a look area while held) and an optional left one,
+plus three fire modes in Settings › Touch: manual, ADS-on-fire (holding fire also
+aims) and auto-fire. Auto-fire fires while a living target's hit zone is under the
+crosshair, within range and not behind level geometry. It asks the presentation layer
+(`LocalPlayer.enemy_under_crosshair`), never the simulation: the server still only
+sees fire commands. Until teams exist (Milestone 3), every other soldier and range
+target counts as an enemy.
+
+## D-041 Saved controller bindings and new actions
+Fire, reload and swap were added after bindings could be saved. A saved layout without
+one of these actions gets the default preset's input for it if that input is still
+free. If it is not free, or another action is missing, the saved bindings are not used
+and the preset applies. The added actions are listed in `ControllerLayout.ADDED_LATER`.
+
+## D-042 Options menu shared by the levels
+The test course's options menu became `GameMenu` (`src/ui/menu/`), used by both levels.
+It holds the loadout, settings and Back to start, plus each level's own options.
+Loadout changes apply on the next tick, through the simulation.
+
+## D-043 Weapon zoom replaces the camera ADS placeholder
+The Milestone 1 camera had an ADS zoom placeholder. The weapon's `ads_zoom` now drives
+the camera. It blends with the sight raise: smoothstep over the aim for iron sights,
+and from `scope_from_aim` (0.7) for the R700 scope, which shows the scope overlay and
+hides the view model. The vertical FOV is `2·atan(tan(hip/2)/zoom)`, so the Hor+ width
+rule from D-025 still holds while aimed.
+
+## D-044 The dead take no input
+A soldier at 0 HP gets a still input every tick (they keep looking where they were),
+and their hit zones switch off. Health does not regenerate (SPEC §4). They come back
+only through a spawn (`Health.restore`), which in the firing range is Back to start.
+
+## D-045 Firing range rules (not a game mode)
+- **Purpose.** The range (the main scene for now) is a practice level.
+- **Reset targets.** Its dummies stand up again 3 s after a kill
+  (`data/levels/firing_range.tres`). This is a target reset, not a player respawn, and
+  is not used in any match.
+- **The player.** Nobody respawns automatically. If return fire takes the player down,
+  the menu opens on Back to start.
+- **The sentry.** Return fire comes from a sentry: an ordinary soldier driven through
+  the same `InputProvider` interface as a player. It turns to you and aims once it can
+  see you, then fires H-5 bursts after a 0.6 s reaction time, with a random aim error
+  of 1.2° each burst. It is a scripted range target, not the Milestone 6 bot, and is off
+  until switched on in the menu.
+- **Layout.**
+  - Distance lane: dummies at 5, 10, 15, 20, 30, 45, 60 and 80 m, on both sides of
+    every drop-off (H-5 at 18 m, MK4 at 40 m).
+  - Cover lane: chest-high panels of wood, sheet metal and concrete, each with a dummy
+    0.5 m behind it.
+  - Also a target moving at strafe speed (4.8 m/s) and the muzzle-check wall.
+- **The TTK meter.** It measures from the tick of the first hit to the kill. The
+  readout compares a reading with the table only when every shot hit one zone without
+  cover; otherwise it shows the table to compare against.
+
+## D-046 HUD layout for weapons
+- **Ammo and weapon name:** top right, left of the menu button.
+- **Health:** bottom centre, clear of both thumbs.
+- **Reticle:** a gap that tracks the real hip spread; it fades while aiming,
+  sprinting and swapping.
+- **Hit markers:** body, head and kill each look and sound different. They show on the
+  frame the hit is confirmed.
+- **Damage indicator:** an arc toward the shooter, plus an edge flash.
+- **TTK readout:** top centre. When the debug overlay is shown, it moves beside the
+  overlay, or under it where there is no room.
+
+## D-047 Audio voices instead of AudioStreamRandomizer
+Pitch variation first used `AudioStreamRandomizer`. Quitting mid-sound then left its
+playback referenced at exit ("resources still in use"). Each sound now has a small
+pool of players with a random `pitch_scale` per play. A rare WAV-playback warning at
+exit remains when the engine quits while a sound is still playing. That is an engine
+shutdown race; the screenshot tool frees the scene and waits 0.5 s before quitting, to
+avoid it.

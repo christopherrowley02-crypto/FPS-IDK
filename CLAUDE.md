@@ -14,6 +14,8 @@ tools/run_tests.sh --dir=res://tests/unit    # one folder
 godot --path .                     # run the game windowed (needs a display)
 tools/screenshot.sh /abs/out.png [res://scene.tscn] [1600x720] [frames]   # Xvfb capture
 RENDERER=gl_compatibility tools/screenshot.sh /abs/out.png                # fallback renderer
+tools/screenshot.sh /abs/o.png res://src/levels/firing_range/firing_range.tscn 1600x720 150 --pose=fire
+tools/ttk_table.sh                 # SPEC §4 TTK table; run after every balance change
 tools/export_android.sh            # build/android/zero-bravo-blackout-debug.apk
 tools/export_android.sh --release  # needs GODOT_ANDROID_KEYSTORE_RELEASE_{PATH,USER,PASSWORD}
 ```
@@ -51,22 +53,26 @@ has been checked (see PROGRESS.md).
 
 ## Architecture map
 ```
-project.godot      settings (generated keys only; tests guard them). Main scene: test course
-data/              .tres tunables: movement/, camera/, input/ (+ controller_layouts/), feedback/, debug/
-src/sim/           authoritative simulation. movement/ (MovementSim step, config, state),
-                   player/ (PlayerBody: CharacterBody3D stepped once per tick, emits signals)
+project.godot      settings (generated keys only; tests guard them). Main scene: firing range
+data/              .tres tunables: movement/, camera/, input/, feedback/, debug/, combat/ (+ surfaces/),
+                   weapons/ (+ visuals/), presentation/ (view model, effects, audio, HUD), levels/
+src/sim/           authoritative simulation. movement/ (MovementSim), player/ (PlayerBody stepped once
+                   per tick; PlayerCombat), weapons/ (WeaponSim, TtkTable), combat/ (Health, Hitscan, zones)
 src/input/         devices -> InputSource -> LocalInputCollector -> one PlayerInput per tick;
                    ActiveInput autoload (device in use, glyph family); touch/ (TouchControls HUD)
-src/presentation/  camera/ (FirstPersonCamera), audio/, feedback/ (rumble), player/ (LocalPlayer rig)
+src/presentation/  camera/, weapons/ (ViewModel), effects/ (impacts, dummy bodies), audio/, feedback/,
+                   player/ (LocalPlayer rig: wires sim signals to camera, view model, HUD, sound)
 src/settings/      Settings autoload (UserSettings): saved input settings, bindings, HUD layouts
-src/ui/hud/        crosshair, ControlsHelp, ButtonGlyph
-src/ui/settings/   SettingsMenu (Controller / Touch / Look tabs), TouchLayoutEditor
-src/levels/        test_course/ (Milestone 1 course + options menu), render_check/ (Milestone 0)
+src/ui/            hud/ (reticle, hit marker, damage arc, health, ammo, scope, ControlsHelp, glyphs),
+                   menu/ (GameMenu), settings/ (SettingsMenu tabs, TouchLayoutEditor)
+src/levels/        firing_range/ (Milestone 2: targets, sentry, TTK meter + readout), test_course/
+                   (Milestone 1), shared/ (CourseBuilder grey-box), render_check/ (Milestone 0)
 src/debug/         DebugOverlay autoload + FrameStats, PerfSnapshot, PerfBudget, movement lines
-tests/             runner/, support/ (MovementWorld fixture), unit, integration, project,
-                   sim/ (SPEC §3 numbers), input/, presentation/, levels/, ui/
+tests/             runner/, support/ (MovementWorld, CombatWorld fixtures), unit, integration, project,
+                   sim/ (SPEC §3/§4 numbers, Milestone 2 TTK gate), input/, presentation/, levels/, ui/
                    (the runner resets the Settings autoload, memory only, before each test)
-tools/             bootstrap, run_tests, export_android, screenshot, gen_placeholder_audio
+tools/             bootstrap, run_tests, export_android, ttk_table, gen_placeholder_{audio,guns},
+                   screenshot (+ screenshot/: --pose, --weapon, --yaw, --pitch, --press, --after_hurt)
 docs/              SPEC, DECISIONS, PROGRESS, PLAYTEST, ASSETS, ASSETS_NEEDED
 ```
 - Sim never references presentation. Presentation reads `body.state` and listens to

@@ -1,67 +1,68 @@
 # Progress
 
-## Status: Milestone 1 built and tested. Waiting for your feel approval before Milestone 2.
+## Status: Milestone 2 built and tested (gate passed). Next: the sensitivity controls you asked for, then the report.
 
 ### What works (verified by running, 2026-12-15)
-- **Movement sim** (`src/sim/`). A deterministic per-tick step over a `CharacterBody3D`.
-  It covers:
-  - walk, sprint and tactical sprint (duration and recharge)
-  - crouch, ADS speed by weapon class, high-acceleration strafing
-  - slide with eased decay, cancels, cooldown, chained decay and recovery, steering
-  - jump with a 1.0 m apex, repeated-jump height loss, buffer and coyote time
-  - smooth stairs to 0.35 m, and automatic mantle to 1.4 m
-  All values are in `data/movement/movement.tres`.
-- **Input** (`src/input/`). Keyboard/mouse, controller and touch all produce one
-  `PlayerInput` per tick.
-  - Controller: hot-plugging, instant switching of glyphs and HUD, and the Default,
-    Tactical and Bumper Jumper presets. It has separate H/V/ADS sensitivity, inner and
-    outer deadzones, linear/standard/dynamic curves, a trigger threshold, and vibration
-    with a toggle.
-  - Touch: floating stick with push-up sprint lock, a look area, jump, crouch/slide and
-    ADS buttons, and multi-touch.
-  - Gyro has its own sensitivity, with Off, ADS-only and Always modes.
-- **Camera and feedback.**
-  - Hor+ 82° FOV, with an ADS zoom placeholder.
-  - Slide dip, FOV pushes, smoothed stairs and a landing dip.
-  - Rumble on a controller, and a placeholder slide sound.
-- **Test course** (main scene). Labelled stations for every SPEC §3 case. The options
-  menu works with touch, keys and pad, with visible focus.
-- **Tests.** 164 tests pass headless in about 8 s (`tools/run_tests.sh`).
-  - Every SPEC §3 number is measured by stepping the real sim (`tests/sim/`).
-  - Devices are driven through real input events (`tests/input/`).
-  - Also covered: camera, rumble, sound and help panel (`tests/presentation/`), and the
-    course's geometry against the stance and jump limits it is labelled with
-    (`tests/levels/`).
-- **Render.** The course draws in 49 draw calls and 4.1k triangles (GL Compatibility),
-  or 31 draw calls (Mobile), with 1 shadow-casting light. Screenshots were taken on both.
-- **Android.** `tools/export_android.sh` builds a 27 MB debug APK, checked with
-  `apksigner verify` (arm64-v8a, target SDK 36).
+- **Milestone 1** (movement, input, camera, test course) as reported. Since then,
+  added at your request:
+  - a longer slide (D-030)
+  - saved settings and controller remapping (D-031, D-032)
+  - the touch HUD editor (D-033) and touch icons (D-034)
+- **Weapons sim** (`src/sim/weapons/`, `src/sim/combat/`).
+  - Weapons: MK4 Carbine, H-5 and R700 Long, with all values in `data/weapons/`.
+  - Firing: fire rate on 60 Hz ticks (D-036), magazines and reserves, tactical and
+    empty reloads with cancel after the magazine is in, swaps and swap-cancel,
+    sprint/slide-to-fire, ADS time and zoom.
+  - Accuracy: hip spread, ADS sway, and seeded recoil patterns with recovery.
+  - Hits: server-side hitscan from the eye with a muzzle check, head/torso/limb zones,
+    damage drop-off, wood and sheet-metal penetration, 100 HP with no regeneration.
+  - `tools/ttk_table.sh` prints the full TTK table.
+- **Input.** Fire, ADS, reload and swap work on keyboard/mouse, controller and touch.
+  Touch has three fire modes and an optional left fire button. Saved bindings from
+  Milestone 1 get the new actions (D-041).
+- **Presentation.**
+  - View model: procedural sway, bob, strafe tilt, landing dip, recoil springs, and
+    sprint, tactical, slide, reload and lowered poses. ADS lines up the sights. Muzzle
+    flash; the gun pulls back near walls. The R700 has a scope overlay.
+  - The camera shows the recoil and sway aim point, so the screen centre is where the
+    next shot goes (D-037).
+  - Effects: pooled tracers, bullet holes and puffs per surface.
+  - Sound: layered shots (close, tail, distant) with stereo/3D positioning; bolt,
+    magazine, raise and dry-fire sounds; hit, headshot and kill cues; a damage sound.
+  - Rumble per shot and when hurt.
+  - HUD: dynamic reticle, hit markers, directional damage indicator, health, ammo
+    (D-046).
+- **Firing range** (main scene, D-045).
+  - Distance lane either side of every drop-off; cover lane (wood, metal, concrete).
+  - A moving target, the muzzle-check wall, and a return-fire sentry.
+  - Targets reset; the TTK readout compares each kill with the table.
+- **Tests: 242 pass headless in about 15 s.**
+  - **Milestone 2 gate:** every weapon, bracket and zone in the TTK table is measured
+    by shooting a dummy with the real simulation. The measured tick count equals the
+    table's (`tests/sim/test_weapon_ttk.gd`), so it is within one tick.
+  - The range has its own tests: the readout matches the table, cover, the muzzle
+    wall, resets, return fire and the render budget.
+- **Render** (range, GL Compatibility, 1600x720):
+  - about 85–105 draw calls of 200, including the debug overlay
+  - 23–24k triangles of 300k
+  - 1 shadow-casting light
+  - screenshots taken for hip, ADS, scope, firing, sprint, cover, return fire and 16:9
 
 ### Not verified / known problems
-- **Nothing has run on a phone yet.** Still unchecked on a device:
-  - frame rate
-  - Mobile-renderer lighting (lavapipe draws it too dark, D-011)
-  - touch HUD sizes on a real screen
-  - gyro direction (D-024)
-- **The loopback local server is not in yet** (D-028). The single local body is
-  authoritative and fed only input commands. The loopback lands with the match loop in
-  Milestone 3.
-- **Deferred to later milestones:**
-  - per-zoom sensitivity multiplier (needs optics: Milestones 2 and 4)
-  - remapping screen, HUD editor and saved settings (Milestone 8)
-  - combat buttons (added with the features they drive)
-  - aim assist
-- **All art and sound are placeholders**, listed in `docs/ASSETS_NEEDED.md`.
-- Frame times from this container are software rendering (8–12 fps), not phone
-  performance.
+- **Nothing has run on a phone yet.** Frame rate, Mobile lighting (D-011), touch HUD
+  sizes and gyro direction are all still unchecked on a device.
+- **All guns, sounds and bodies are placeholders**, listed in `docs/ASSETS_NEEDED.md`:
+  - box-built guns
+  - synthesised sounds
+  - box dummies, with no animation
+- **The loopback local server arrives with Milestone 3** (D-028).
+- **Exit warning.** A rare engine warning at exit, when quitting mid-sound (D-047).
+- **Sensitivity controls** (1–100 scales, deadzones, look acceleration): being built
+  now.
 
 ### Exact next step
-1. You play the course: `docs/PLAYTEST.md` has the 5-minute list and the value to change
-   for each thing you might dislike. Tell me what to change, or approve the feel.
-2. After approval, Milestone 2:
-   - MK4, H-5 and R700 weapons with recoil, hit zones and feedback
-   - a firing range with a TTK readout
-   - tests that measured TTK matches the table within one tick
+1. Sensitivity controls in Settings › Look (your request from the first playtest).
+2. Report, then stop until you approve Milestone 2's feel (`docs/PLAYTEST.md`).
 
 ### Resume in a fresh session
 ```bash

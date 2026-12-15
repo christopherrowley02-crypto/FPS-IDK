@@ -212,9 +212,15 @@ static func _end_of_tick(s: CombatState, input: PlayerInput, move: MovementState
 	s.aim = move_toward(s.aim, aim_target, dt / w.ads_time if w.ads_time > 0.0 else 1.0)
 	var slot: WeaponSlotState = s.slots[s.active]
 	if not s.is_swapping() or s.swap == CombatState.Swap.RAISING:
-		# A held trigger carries at most one tick's remainder into the next shot.
-		var floor_value: float = -dt if input.has(PlayerInput.FIRE) or s.fire_age >= 0.0 else 0.0
-		slot.cooldown = maxf(slot.cooldown - dt, floor_value)
+		# The tick the cooldown runs out keeps its remainder (at most one tick) for a
+		# held or buffered trigger, so a burst fires at the weapon's rate. A remainder no
+		# shot takes this tick is dropped: holding the trigger while the weapon cannot
+		# fire (sprint, swap, reload) banks no time, and no shot of a burst comes early.
+		if slot.cooldown > 0.0:
+			var floor_value: float = -dt if input.has(PlayerInput.FIRE) or s.fire_age >= 0.0 else 0.0
+			slot.cooldown = maxf(slot.cooldown - dt, floor_value)
+		elif not fired:
+			slot.cooldown = 0.0
 	s.ready_delay = maxf(0.0, s.ready_delay - dt)
 	if not fired:
 		s.since_shot += dt

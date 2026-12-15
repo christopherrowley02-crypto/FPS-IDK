@@ -1,0 +1,64 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/levels/firing_range/firing_range.gd" id="1_range"]
+[ext_resource type="Resource" path="res://data/levels/firing_range.tres" id="4_cfg"]
+[ext_resource type="Resource" path="res://data/presentation/effects.tres" id="5_fx"]
+[ext_resource type="Script" path="res://src/levels/firing_range/ttk_readout.gd" id="6_readout"]
+[ext_resource type="PackedScene" path="res://src/presentation/player/local_player.tscn" id="2_player"]
+[ext_resource type="Script" path="res://src/ui/menu/game_menu.gd" id="3_options"]
+
+[sub_resource type="ProceduralSkyMaterial" id="Sky_golden"]
+sky_top_color = Color(0.3, 0.43, 0.64, 1)
+sky_horizon_color = Color(0.93, 0.7, 0.48, 1)
+ground_bottom_color = Color(0.18, 0.17, 0.16, 1)
+ground_horizon_color = Color(0.78, 0.6, 0.44, 1)
+
+[sub_resource type="Sky" id="Sky_main"]
+sky_material = SubResource("Sky_golden")
+
+[sub_resource type="Environment" id="Env_main"]
+background_mode = 2
+sky = SubResource("Sky_main")
+ambient_light_source = 3
+ambient_light_color = Color(0.55, 0.66, 0.85, 1)
+ambient_light_energy = 0.8
+tonemap_mode = 3
+tonemap_white = 6.0
+
+[node name="FiringRange" type="Node3D"]
+script = ExtResource("1_range")
+config = ExtResource("4_cfg")
+effects = ExtResource("5_fx")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Env_main")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.76604444, 0.2198463, -0.60402274, 0, 0.9396926, 0.34202012, 0.6427876, -0.26200262, 0.7198463, 0, 20, 0)
+light_color = Color(1, 0.8, 0.6, 1)
+light_energy = 1.9
+shadow_enabled = true
+directional_shadow_mode = 1
+directional_shadow_max_distance = 90.0
+
+[node name="Geometry" type="Node3D" parent="."]
+
+[node name="LocalPlayer" parent="." instance=ExtResource("2_player")]
+
+[node name="Ui" type="CanvasLayer" parent="."]
+layer = 20
+
+[node name="Menu" type="Control" parent="Ui"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("3_options")
+title_text = "Firing range"
+
+[node name="TtkReadout" type="PanelContainer" parent="Ui"]
+mouse_filter = 2
+script = ExtResource("6_readout")

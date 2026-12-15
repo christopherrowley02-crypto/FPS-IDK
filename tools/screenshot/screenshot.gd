@@ -5,6 +5,9 @@ extends Node
 ##       --scene=res://src/levels/render_check/render_check.tscn --out=/abs/shot.png --frames=90
 ## Optional: --pose=hip|ads|fire|hipfire|sprint|reload --weapon=<index> --yaw=<deg>
 ## --pitch=<deg> poses the scene's LocalPlayer with scripted input (PoseDriver).
+## --press=<id>[,<id>] presses the level's options-menu entries (e.g. return_fire).
+## --after_hurt=<frames> captures that many frames after the player first takes
+## damage (or after --frames if that comes first).
 
 var _frames_left: int = 90
 var _out_path: String = ""
@@ -31,6 +34,28 @@ func _ready() -> void:
 		driver.yaw_deg = float(args.get("yaw", "0"))
 		driver.pitch_deg = float(args.get("pitch", "0"))
 		add_child(driver)
+	if args.has("after_hurt"):
+		var player: LocalPlayer = PoseDriver._find_player(self)
+		var after: int = int(args["after_hurt"])
+		player.health.damaged.connect(func(_info: DamageInfo) -> void: _frames_left = mini(_frames_left, after),
+				CONNECT_ONE_SHOT)
+	if args.has("press"):
+		var menu: GameMenu = _find_menu(self)
+		if menu == null:
+			push_error("screenshot: --press needs a level with a GameMenu")
+		else:
+			for id: String in args["press"].split(","):
+				menu.button(StringName(id)).pressed.emit()
+
+
+static func _find_menu(node: Node) -> GameMenu:
+	if node is GameMenu:
+		return node as GameMenu
+	for child: Node in node.get_children():
+		var found: GameMenu = _find_menu(child)
+		if found != null:
+			return found
+	return null
 
 
 func _process(_delta: float) -> void:

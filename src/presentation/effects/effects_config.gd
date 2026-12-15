@@ -40,6 +40,14 @@ extends Resource
 @export var flash_time: float = 0.0
 @export var flash_size: float = 0.0
 
+@export_group("Placeholder bodies (HumanoidProxy)")
+@export var body_color: Color = Color.WHITE
+@export var head_color: Color = Color.WHITE
+@export var hit_flash_color: Color = Color.WHITE
+@export var hit_flash_time: float = 0.0
+## Seconds a killed body takes to fall.
+@export var fall_time: float = 0.0
+
 @export_group("Impact sounds")
 @export var impact_voices: int = 0
 @export var impact_volume_db: float = 0.0
