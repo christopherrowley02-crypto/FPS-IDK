@@ -10,8 +10,8 @@ config_version=5
 
 [application]
 
-config/name="Project Fuse"
-config/description="5v5 Search & Destroy mobile FPS (working title)."
+config/name="Zero Bravo: Blackout"
+config/description="5v5 Search & Destroy mobile FPS."
 config/version="0.0.1"
 run/main_scene="res://src/levels/render_check/render_check.tscn"
 config/features=PackedStringArray("4.8", "Mobile")

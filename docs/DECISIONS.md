@@ -7,10 +7,11 @@ and what would change it.
 `godot --version` → `4.8.stable.official.6b1d9928d`, the newest stable release on the
 download page. `tools/bootstrap.sh` pins it.
 
-## D-002 Working title "Project Fuse", package `com.projectfuse.game`
-These are placeholders so builds have an identity. Both can be changed in
-`project.godot` / `export_presets.cfg` at any time before a store listing. Changing the
-package name later makes Android treat the app as a new app.
+## D-002 Game name "Zero Bravo: Blackout", package `com.zerobravo.blackout`
+Milestone 0 used the placeholder "Project Fuse" (`com.projectfuse.game`). The user named
+the game "Zero Bravo: Blackout" on 2026-12-15, and the package was derived from that
+name. The package name is what Android uses to tell apps apart: changing it after
+release makes Android treat the game as a new app, so settle it before any store listing.
 
 ## D-003 Own test runner instead of GUT / gdUnit4
 The GitHub API was blocked in the build container, and third-party addons can lag

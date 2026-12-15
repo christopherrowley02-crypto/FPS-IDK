@@ -15,7 +15,7 @@
   (red when over), RAM/VRAM, renderer/driver/GPU, net role and build. F3 and
   touch-hold toggles are covered by integration tests that send real input events.
 - **Android:** `tools/export_android.sh` builds a signed debug APK of about 27 MB
-  (arm64-v8a, `com.projectfuse.game`, target SDK 36) with dev folders excluded.
+  (arm64-v8a, `com.zerobravo.blackout`, target SDK 36) with dev folders excluded.
   Checked with `apksigner verify` and `aapt2 dump badging`.
 
 ### Not verified / known problems
@@ -30,8 +30,7 @@
   floor plane. Cosmetic, in a placeholder scene. Re-check on a phone.
 - Frame-time figures from this container are software rendering (9-20 fps) and say
   nothing about phone performance.
-- **The project has no git remote yet.** Work exists only in this container plus the
-  bundle file sent in chat. It needs a GitHub repository to push to.
+- Remote: https://github.com/christopherrowley02-crypto/FPS-IDK (`main`).
 
 ### Exact next step
 Milestone 1 (movement, camera, three input types, test course), once approved:

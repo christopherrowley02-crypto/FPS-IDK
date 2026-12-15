@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds an Android APK from the "Android" preset in export_presets.cfg.
-#   tools/export_android.sh            -> build/android/project-fuse-debug.apk (debug-signed)
-#   tools/export_android.sh --release  -> build/android/project-fuse-release.apk
+#   tools/export_android.sh            -> build/android/zero-bravo-blackout-debug.apk (debug-signed)
+#   tools/export_android.sh --release  -> build/android/zero-bravo-blackout-release.apk
 # Release signing reads GODOT_ANDROID_KEYSTORE_RELEASE_PATH / _USER / _PASSWORD.
 # Checks every prerequisite first and prints the exact missing setup step.
 set -euo pipefail
@@ -33,7 +33,7 @@ fi
 
 # A fresh clone has no import cache or debug keystore yet; the editor creates both.
 [ -d .godot/imported ] || "$GODOT" --headless --path . --import >/dev/null 2>&1
-out="build/android/project-fuse-$MODE.apk"
+out="build/android/zero-bravo-blackout-$MODE.apk"
 mkdir -p build/android
 rm -f "$out"
 log="build/android/export-$MODE.log"

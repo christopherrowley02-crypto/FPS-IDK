@@ -1,4 +1,4 @@
-# Project Fuse (working title): 5v5 Search & Destroy mobile FPS
+# Zero Bravo: Blackout — 5v5 Search & Destroy mobile FPS
 
 The source of truth is **`docs/SPEC.md`**. Read it before you change anything. Work
 milestone by milestone (SPEC §11): finish one, pass its gate, commit, stop and report.
@@ -14,7 +14,7 @@ tools/run_tests.sh --dir=res://tests/unit    # one folder
 godot --path .                     # run the game windowed (needs a display)
 tools/screenshot.sh /abs/out.png [res://scene.tscn] [1600x720] [frames]   # Xvfb capture
 RENDERER=gl_compatibility tools/screenshot.sh /abs/out.png                # fallback renderer
-tools/export_android.sh            # build/android/project-fuse-debug.apk
+tools/export_android.sh            # build/android/zero-bravo-blackout-debug.apk
 tools/export_android.sh --release  # needs GODOT_ANDROID_KEYSTORE_RELEASE_{PATH,USER,PASSWORD}
 ```
 Under lavapipe (this container's software Vulkan), the Mobile renderer draws shadowed
