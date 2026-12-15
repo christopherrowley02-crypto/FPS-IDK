@@ -95,3 +95,72 @@ judged on the Compatibility renderer (`RENDERER=gl_compatibility tools/screensho
 `data/debug/perf_budget.tres` holds SPEC §2's budgets: 60 fps, 200 draw calls, 300k
 triangles, 1 shadow-casting light. The script's defaults are zero, so a missing value is
 obvious. Profiling tests in Milestone 9 will read the same resource.
+
+## D-014 Movement is a deterministic step over a CharacterBody3D
+`MovementSim.step(body, state, input, config, dt)` holds all movement rules.
+`PlayerBody` (layer 2 "players", mask 1 "world") calls it once per physics tick with
+one `PlayerInput`. That input carries absolute yaw and pitch, not deltas, so a replayed
+or late command can't drift the view. Tests and client replay call
+`PlayerBody.simulate()` many times in one frame, but only inside a physics frame:
+Godot 4.8's `CharacterBody3D.move_and_slide()` takes the process-frame delta when
+called outside one (checked in `scene/3d/physics/character_body_3d.cpp`), so
+`simulate()` refuses to run there.
+
+## D-015 Cylinder collider; support probe judged by contact position
+A cylinder's flat bottom stands on step edges, where a capsule slides off them. Jolt
+rounds the cylinder's bottom rim (convex radius ≈3 cm), so a body standing on an edge
+reports a tilted (≈52°) contact. Godot calls that a wall and skips its floor snap, so the
+body went airborne halfway down stairs. The sim therefore runs its own probes:
+- **Ground probe.** After a grounded move it probes down up to the step height. Any
+  contact no higher than 5 cm above the feet counts as support, whatever its normal.
+- **Step-ups.** A ray just past the riser's contact point measures the step's top, and
+  the feet are placed exactly on it.
+- **Tolerance.** Heights compared against the 0.35 m and 1.4 m limits get 1 cm of
+  tolerance, because measured heights include the physics safe margin.
+
+## D-016 "High acceleration, no floaty drift" as numbers
+Ground acceleration is 120 m/s² and deceleration 80 m/s². Tests require that full speed
+is reached from rest, and a full stop is made from tactical sprint, each within 0.1 s.
+At 100 m/s² a walk strafe reversal took exactly the 100 ms limit (6 ticks); 120 m/s²
+gives 83 ms (5 ticks).
+
+## D-017 Slide shape
+- **Curve.** speed = end + (launch − end)·(1 − (t/T)²): the slide holds its speed early,
+  then eases down to the end speed. The end speed is 2.6 m/s, the crouch speed, so the
+  slide flows into a crouch walk.
+- **Why not ease-out.** An ease-out curve (1 − t/T)² dropped below walk speed by 0.23 s,
+  so a slide covered less ground than sprinting (2.5 m against 3.5 m). The chosen curve
+  covers about 3.6 m.
+- **Cancels.** A cancel keeps 85 % of the current slide speed. A jump cancel is a stand
+  plus a normal jump.
+- **Steering.** Limited to 70°/s (about 38° over a full slide).
+- **After a natural end.** The player is crouched. If sprint is still held or locked,
+  they stand and sprint again at once.
+- **Low gaps.** Under a gap lower than crouch height the collider keeps the slide height
+  and grows back once there is room.
+
+## D-018 Crouch, sprint and buffers
+- A crouch press while sprinting starts a slide. During the slide cooldown the press is
+  held in the 100 ms buffer: it slides once the cooldown ends, or becomes a plain crouch
+  when the buffer runs out.
+- A crouch press while sprint is held blocks sprint until sprint is released, so a
+  sprint lock never stands the player straight back up.
+- Jump while crouched stands up; the next press jumps.
+- Ending a tactical sprint early starts the full 4 s recharge.
+
+## D-019 Time windows at 60 Hz
+A window covers every tick whose age is within it:
+- **Input buffer (100 ms).** 6 ticks.
+- **Coyote time (80 ms).** 4 ticks; the 5th is 83 ms.
+- **Slide cancel window (0.22 s).** The first cancel tick is tick 14 (0.233 s).
+- **Buffered jump on landing.** Fires on the first tick that starts on the ground.
+
+## D-020 Repeated jumps and mantle
+- **Repeated jumps.** A jump within 0.6 s of landing is "repeated". Apexes go 1.0, 0.85,
+  0.7 m, and the last factor repeats.
+- **Mantle trigger.** The mantle is automatic: no dedicated button. It starts on a jump
+  press while pushing forward at a ledge, or while falling against a ledge while pushing
+  forward.
+- **Mantle height and time.** The height counts from the last ground the player stood
+  on. A mantle takes 0.28 s per metre (at least 0.18 s): a rise, then a move over the
+  edge.

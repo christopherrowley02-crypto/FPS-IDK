@@ -61,6 +61,11 @@ debug_overlay_toggle={
 )]
 }
 
+[layer_names]
+
+3d_physics/layer_1="world"
+3d_physics/layer_2="players"
+
 [physics]
 
 common/physics_jitter_fix=0.0
