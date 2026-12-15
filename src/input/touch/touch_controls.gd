@@ -1,0 +1,282 @@
+class_name TouchControls
+extends Control
+## The touch HUD (SPEC §8): a floating left stick with push-up sprint lock, a look
+## area on the right and round buttons. Every finger is tracked separately, so
+## moving, looking and pressing buttons work together. Combat buttons (fire, reload,
+## swap, gadgets, plant/defuse) arrive with the features they drive.
+##
+## Sprint lock: push the stick up past the lock marker to sprint hands-free; flick
+## into the marker again while sprinting for a tactical sprint; pull the stick down
+## to release the lock. Engaging it turns ADS off.
+
+signal sprint_lock_changed(locked: bool)
+
+const BUTTON_BITS: Dictionary[StringName, int] = {
+	&"jump": PlayerInput.JUMP,
+	&"crouch": PlayerInput.CROUCH,
+	&"ads": PlayerInput.ADS,
+}
+## Buttons that toggle instead of acting while held.
+const TOGGLES: Array[StringName] = [&"ads"]
+const LABELS: Dictionary[StringName, String] = {&"jump": "JUMP", &"crouch": "CROUCH", &"ads": "ADS"}
+const STICK: StringName = &"_stick"
+const LOOK: StringName = &"_look"
+
+@export var touch_layout: TouchLayout
+
+var collector: LocalInputCollector
+var source: InputSource = InputSource.new()
+var sprint_locked: bool = false
+## Finger index -> role (an action, STICK or LOOK).
+var _fingers: Dictionary[int, StringName] = {}
+var _stick_base: Vector2 = Vector2.ZERO
+var _stick_offset: Vector2 = Vector2.ZERO
+var _in_lock_zone: bool = false
+var _toggled: Dictionary[StringName, bool] = {}
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if collector != null:
+		collector.attach_touch(source)
+	var tracker: InputDeviceTracker = get_node_or_null(^"/root/ActiveInput") as InputDeviceTracker
+	if tracker != null:
+		tracker.device_changed.connect(_on_device_changed)
+		_on_device_changed(tracker.kind)
+	visibility_changed.connect(_on_visibility_changed)
+
+
+func _on_device_changed(kind: InputDeviceTracker.Kind) -> void:
+	visible = kind == InputDeviceTracker.Kind.TOUCH
+
+
+func _on_visibility_changed() -> void:
+	if not visible:
+		release_all()
+
+
+## Forgets every finger, the sprint lock and toggles.
+func release_all() -> void:
+	_fingers.clear()
+	_toggled.clear()
+	_stick_offset = Vector2.ZERO
+	_set_sprint_lock(false)
+	source.reset()
+	queue_redraw()
+
+
+# --- Geometry --------------------------------------------------------------------
+
+## The safe area in this control's coordinates.
+func safe_rect() -> Rect2:
+	var full: Rect2 = Rect2(Vector2.ZERO, size)
+	if not InputDeviceTracker.is_touch_platform():
+		return full
+	var window_safe: Rect2i = DisplayServer.get_display_safe_area()
+	var to_canvas: Transform2D = get_viewport().get_final_transform().affine_inverse()
+	var screen_origin: Vector2i = DisplayServer.window_get_position()
+	var safe: Rect2 = to_canvas * Rect2(Vector2(window_safe.position - screen_origin), Vector2(window_safe.size))
+	return full.intersection(safe) if full.intersects(safe) else full
+
+
+func _unit() -> float:
+	return safe_rect().size.y
+
+
+func _to_px(normalized: Vector2) -> Vector2:
+	var r: Rect2 = safe_rect()
+	return r.position + normalized * r.size
+
+
+func button_center(action: StringName) -> Vector2:
+	var b: Vector3 = touch_layout.buttons[action]
+	return _to_px(Vector2(b.x, b.y))
+
+
+func button_radius(action: StringName) -> float:
+	return touch_layout.buttons[action].z * _unit()
+
+
+func stick_radius_px() -> float:
+	return touch_layout.stick_radius * _unit()
+
+
+func _button_at(pos: Vector2) -> StringName:
+	for action: StringName in touch_layout.buttons:
+		var reach: float = button_radius(action) + touch_layout.button_hit_slop * _unit()
+		if pos.distance_to(button_center(action)) <= reach:
+			return action
+	return &""
+
+
+func _in_stick_zone(pos: Vector2) -> bool:
+	var r: Rect2 = safe_rect()
+	var zone: Rect2 = Rect2(r.position + touch_layout.stick_zone.position * r.size,
+			touch_layout.stick_zone.size * r.size)
+	return zone.has_point(pos)
+
+
+## True if `pos` is on a visible control in the "touch_blockers" group (menus).
+func _blocked(pos: Vector2) -> bool:
+	for node: Node in get_tree().get_nodes_in_group(&"touch_blockers"):
+		var c: Control = node as Control
+		if c != null and c.is_visible_in_tree() and c.get_global_rect().has_point(pos):
+			return true
+	return false
+
+
+# --- Input -----------------------------------------------------------------------
+
+func _input(event: InputEvent) -> void:
+	if not (event is InputEventScreenTouch or event is InputEventScreenDrag):
+		return
+	if not visible:
+		# This node sees the event before the ActiveInput autoload switches to touch.
+		visible = true
+	var touch_event: InputEventScreenTouch = event as InputEventScreenTouch
+	if touch_event != null:
+		if touch_event.pressed:
+			_touch_down(touch_event.index, touch_event.position)
+		else:
+			_touch_up(touch_event.index)
+		return
+	var drag: InputEventScreenDrag = event as InputEventScreenDrag
+	if drag != null:
+		_touch_drag(drag.index, drag.position, drag.relative)
+
+
+func _touch_down(index: int, pos: Vector2) -> void:
+	if _fingers.has(index) or _blocked(pos):
+		return
+	var action: StringName = _button_at(pos)
+	if action != &"":
+		_fingers[index] = action
+		_press_button(action)
+	elif _in_stick_zone(pos) and not _fingers.values().has(STICK):
+		_fingers[index] = STICK
+		_stick_base = pos
+		_stick_offset = Vector2.ZERO
+		_in_lock_zone = false
+		_update_stick()
+	elif pos.x >= safe_rect().position.x + touch_layout.look_zone_min_x * safe_rect().size.x \
+			and not _fingers.values().has(LOOK):
+		_fingers[index] = LOOK
+	queue_redraw()
+
+
+func _touch_drag(index: int, pos: Vector2, relative: Vector2) -> void:
+	var role: StringName = _fingers.get(index, &"")
+	if role == STICK:
+		_stick_offset = pos - _stick_base
+		_update_stick()
+		queue_redraw()
+	elif role == LOOK and collector != null:
+		var settings: InputSettings = collector.settings
+		var scale: float = deg_to_rad(settings.touch_degrees_per_screen_height) / _unit()
+		if collector.is_ads():
+			scale *= settings.touch_ads_multiplier
+		var invert: float = -1.0 if settings.invert_y else 1.0
+		source.look += Vector2(-relative.x, -relative.y * invert) * scale
+
+
+func _touch_up(index: int) -> void:
+	var role: StringName = _fingers.get(index, &"")
+	_fingers.erase(index)
+	if role == STICK:
+		_stick_offset = Vector2.ZERO
+		_in_lock_zone = false
+		_update_stick()
+	elif BUTTON_BITS.has(role) and not TOGGLES.has(role):
+		source.release(BUTTON_BITS[role])
+	queue_redraw()
+
+
+func _press_button(action: StringName) -> void:
+	var bit: int = BUTTON_BITS[action]
+	if TOGGLES.has(action):
+		var on: bool = not _toggled.get(action, false)
+		_toggled[action] = on
+		if on:
+			source.press(bit)
+		else:
+			source.release(bit)
+	else:
+		source.press(bit)
+
+
+func is_toggled(action: StringName) -> bool:
+	return _toggled.get(action, false)
+
+
+func _update_stick() -> void:
+	var radius: float = stick_radius_px()
+	var held: bool = _fingers.values().has(STICK)
+	var deflection: Vector2 = (_stick_offset / radius).limit_length(1.0) if held else Vector2.ZERO
+	var stick: Vector2 = Vector2(deflection.x, -deflection.y)
+	var in_zone: bool = held and -_stick_offset.y >= touch_layout.sprint_lock_distance * radius
+	if in_zone and not _in_lock_zone:
+		_enter_lock_zone()
+	_in_lock_zone = in_zone
+	if sprint_locked and held and stick.y <= -touch_layout.sprint_unlock_pull:
+		_set_sprint_lock(false)
+	if sprint_locked:
+		source.move = Vector2(stick.x, 1.0).limit_length(1.0)
+	else:
+		source.move = stick
+
+
+func _enter_lock_zone() -> void:
+	if not sprint_locked:
+		_set_sprint_lock(true)
+		source.sprint_restart = true
+		if is_toggled(&"ads"):
+			_toggled[&"ads"] = false
+			source.release(PlayerInput.ADS)
+			source.latched &= ~PlayerInput.ADS  # cancelled by the HUD, not tapped
+	elif collector != null and collector.is_body_sprinting():
+		source.request(PlayerInput.TACTICAL_SPRINT)
+
+
+func _set_sprint_lock(locked: bool) -> void:
+	if locked == sprint_locked:
+		return
+	sprint_locked = locked
+	if locked:
+		source.press(PlayerInput.SPRINT)
+	else:
+		source.release(PlayerInput.SPRINT)
+		if not _fingers.values().has(STICK):
+			source.move = Vector2.ZERO
+	sprint_lock_changed.emit(locked)
+
+
+# --- Drawing (placeholder art, see docs/ASSETS_NEEDED.md) ---------------------------
+
+func _draw() -> void:
+	var alpha: float = touch_layout.opacity
+	var font: Font = ThemeDB.fallback_font
+	var font_size: int = maxi(12, roundi(_unit() * 0.03))
+	for action: StringName in touch_layout.buttons:
+		var center: Vector2 = button_center(action)
+		var radius: float = button_radius(action)
+		var lit: bool = _fingers.values().has(action) or is_toggled(action)
+		draw_circle(center, radius, Color(1, 1, 1, alpha * (0.45 if lit else 0.18)))
+		draw_arc(center, radius, 0.0, TAU, 48, Color(1, 1, 1, alpha), 2.0, true)
+		var label: String = LABELS.get(action, String(action))
+		var text_size: Vector2 = font.get_string_size(label, HORIZONTAL_ALIGNMENT_CENTER, -1, font_size)
+		draw_string(font, center + Vector2(-text_size.x * 0.5, font_size * 0.35), label,
+				HORIZONTAL_ALIGNMENT_CENTER, -1, font_size, Color(1, 1, 1, alpha))
+	var held: bool = _fingers.values().has(STICK)
+	var radius_px: float = stick_radius_px()
+	var base: Vector2 = _stick_base if held else _to_px(touch_layout.stick_zone.get_center())
+	draw_circle(base, radius_px, Color(1, 1, 1, alpha * (0.15 if held else 0.07)))
+	draw_arc(base, radius_px, 0.0, TAU, 48, Color(1, 1, 1, alpha * (1.0 if held else 0.4)), 2.0, true)
+	var knob: Vector2 = base + _stick_offset.limit_length(radius_px)
+	draw_circle(knob, radius_px * 0.42, Color(1, 1, 1, alpha * (0.6 if held else 0.25)))
+	var lock_pos: Vector2 = base + Vector2(0.0, -touch_layout.sprint_lock_distance * radius_px)
+	var lock_color: Color = Color(1.0, 0.8, 0.2, alpha) if sprint_locked else Color(1, 1, 1, alpha * 0.5)
+	draw_arc(lock_pos, radius_px * 0.3, 0.0, TAU, 32, lock_color, 2.0, true)
+	draw_colored_polygon(PackedVector2Array([lock_pos + Vector2(0, -radius_px * 0.16),
+			lock_pos + Vector2(radius_px * 0.14, radius_px * 0.08), lock_pos + Vector2(-radius_px * 0.14, radius_px * 0.08)]),
+			lock_color)

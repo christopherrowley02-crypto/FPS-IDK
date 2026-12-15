@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="InputSettings" format=3]
+
+[ext_resource type="Script" path="res://src/input/input_settings.gd" id="1_set"]
+
+[resource]
+script = ExtResource("1_set")
+mouse_degrees_per_pixel = 0.07
+mouse_ads_multiplier = 0.85
+touch_degrees_per_screen_height = 140.0
+touch_ads_multiplier = 0.7
+gyro_mode = 0
+gyro_sensitivity = 1.4
+gyro_ads_multiplier = 0.9
+stick_yaw_speed_deg = 200.0
+stick_pitch_speed_deg = 150.0
+controller_ads_multiplier = 0.75
+look_curve = 2
+move_inner_deadzone = 0.12
+move_outer_deadzone = 0.95
+look_inner_deadzone = 0.1
+look_outer_deadzone = 0.95
+trigger_threshold = 0.2
+vibration_enabled = true
+vibration_strength = 0.7
+invert_y = false
+max_pitch_deg = 85.0
+double_tap_window = 0.3

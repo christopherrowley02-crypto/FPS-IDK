@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/input/local_input_collector.gd" id="1_xe8bc"]
+[ext_resource type="Resource" path="res://data/input/input_settings.tres" id="2_p0ce4"]
+[ext_resource type="Script" path="res://src/input/controller_layout.gd" id="3_8iyh3"]
+[ext_resource type="Resource" path="res://data/input/controller_layouts/default.tres" id="4_saq4i"]
+[ext_resource type="Resource" path="res://data/input/controller_layouts/tactical.tres" id="5_3cocp"]
+[ext_resource type="Resource" path="res://data/input/controller_layouts/bumper_jumper.tres" id="6_e7mnm"]
+
+[node name="LocalInputCollector" type="Node" unique_id=2138590620]
+script = ExtResource("1_xe8bc")
+settings = ExtResource("2_p0ce4")
+layouts = Array[ExtResource("3_8iyh3")]([ExtResource("4_saq4i"), ExtResource("5_3cocp"), ExtResource("6_e7mnm")])

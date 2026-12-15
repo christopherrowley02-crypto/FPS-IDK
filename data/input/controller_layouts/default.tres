@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ControllerLayout" format=3]
+
+[ext_resource type="Script" path="res://src/input/controller_layout.gd" id="1_lay"]
+
+[resource]
+script = ExtResource("1_lay")
+display_name = "Default"
+buttons = Dictionary[StringName, int]({
+&"crouch": 1,
+&"jump": 0,
+&"sprint": 7
+})
+triggers = Dictionary[StringName, int]({
+&"ads": 4
+})

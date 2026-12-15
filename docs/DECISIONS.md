@@ -164,3 +164,51 @@ A window covers every tick whose age is within it:
 - **Mantle height and time.** The height counts from the last ground the player stood
   on. A mantle takes 0.28 s per metre (at least 0.18 s): a rise, then a move over the
   edge.
+
+## D-021 Input layer shape
+- **Sources and commands.** Each device fills an `InputSource` (held bits, latched taps,
+  move, look). `LocalInputCollector` merges the sources into one `PlayerInput` per
+  physics tick.
+- **Merging.** Move comes from the strongest device; devices do not add up. A tap
+  shorter than a tick is latched into the next command, so it is never lost.
+- **Look.** Applied every frame, so the camera turns at display rate. The sim reads the
+  same absolute yaw and pitch each tick.
+- **Active device.** The `ActiveInput` autoload (`InputDeviceTracker`) tracks which
+  device is in use, the active pad and its glyph family (name, or vendor id on desktop).
+  The touch HUD hides while a controller or keyboard is in use, and the next touch
+  brings it back.
+- **Combat controls.** Fire, reload, swap, gadget, lethal, tactical and plant/defuse
+  are added with the features they drive (Milestone 2 onwards). They are not shown as
+  dead buttons now.
+
+## D-022 Sprint per device
+- **Keyboard.** Shift is hold-to-sprint. A second press within 0.3 s asks for tactical
+  sprint.
+- **Controller.** L3 is a click: sprint stays engaged until the stick is released or
+  pulled back. A click while already sprinting asks for tactical sprint.
+- **Touch.** Pushing the stick past the lock marker (1.5 radii up) engages hands-free
+  sprint lock, which survives lifting the thumb and turns ADS off. Flicking into the
+  marker again while sprinting asks for tactical sprint. Pulling the stick down
+  releases the lock.
+- **Re-engaging after a crouch.** When the player engages sprint again while SPRINT is
+  still held (for example after a crouch blocked it, D-018), the collector sends one
+  tick without SPRINT, so the sim sees a fresh press.
+
+## D-023 Controller presets and settings
+- **Presets.** Default (A jump, B crouch/slide), Tactical (crouch/slide on R3) and Bumper
+  Jumper (jump on LB). Each preset also has L3 sprint and LT ADS. They are
+  `ControllerLayout` resources (action → button or trigger), so remapping means editing
+  one; the remapping screen comes with the settings menus in Milestone 8.
+- **Look.** Horizontal 200°/s and vertical 150°/s at full deflection, ADS ×0.75.
+- **Stick shaping.** Radial deadzones: move 0.12–0.95, look 0.10–0.95.
+- **Curves.** Linear = 1:1, Standard = squared, Dynamic = smoothstep (the default).
+- **Trigger and rumble.** Trigger threshold 0.2. Vibration on, at 0.7 strength.
+- **Per-zoom multiplier.** Waits for optics with several zoom levels (Milestones 2 and 4).
+
+## D-024 Gyro axes
+Godot's Android layer rotates sensor values to the display rotation (checked in
+`GodotInputHandler.java`, 4.8). In landscape the gyro therefore reports X = screen right
+and Y = screen up, counter-clockwise positive, giving yaw rate = +Y and pitch rate = +X.
+Gyro is off by default, with Always and ADS-only modes and its own sensitivity (1.4)
+and ADS multiplier. The direction must still be confirmed on a real phone.
+`input_devices/sensors/enable_gyroscope` is on.

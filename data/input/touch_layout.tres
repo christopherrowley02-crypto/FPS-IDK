@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="TouchLayout" format=3]
+
+[ext_resource type="Script" path="res://src/input/touch/touch_layout.gd" id="1_tl"]
+
+[resource]
+script = ExtResource("1_tl")
+stick_zone = Rect2(0, 0.3, 0.42, 0.7)
+stick_radius = 0.11
+sprint_lock_distance = 1.5
+sprint_unlock_pull = 0.4
+look_zone_min_x = 0.42
+buttons = Dictionary[StringName, Vector3]({
+&"ads": Vector3(0.79, 0.4, 0.062),
+&"crouch": Vector3(0.86, 0.86, 0.068),
+&"jump": Vector3(0.915, 0.6, 0.075)
+})
+button_hit_slop = 0.02
+opacity = 0.75
