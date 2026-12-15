@@ -14,8 +14,9 @@ background_mode = 2
 sky = SubResource("Sky_main")
 ambient_light_source = 3
 ambient_light_color = Color(0.55, 0.66, 0.85, 1)
-ambient_light_energy = 0.6
+ambient_light_energy = 0.8
 tonemap_mode = 3
+tonemap_white = 6.0
 
 [sub_resource type="StandardMaterial3D" id="Mat_concrete"]
 albedo_color = Color(0.42, 0.42, 0.4, 1)
@@ -39,7 +40,7 @@ roughness = 0.6
 
 [sub_resource type="PlaneMesh" id="Mesh_floor"]
 material = SubResource("Mat_concrete")
-size = Vector2(80, 80)
+size = Vector2(400, 400)
 
 [sub_resource type="BoxMesh" id="Mesh_container_rust"]
 material = SubResource("Mat_rust")
@@ -66,7 +67,7 @@ environment = SubResource("Env_main")
 [node name="Sun" type="DirectionalLight3D" parent="."]
 transform = Transform3D(0.76604444, 0.2198463, -0.60402274, 0, 0.9396926, 0.34202012, 0.6427876, -0.26200262, 0.7198463, 0, 20, 0)
 light_color = Color(1, 0.8, 0.6, 1)
-light_energy = 1.3
+light_energy = 1.9
 shadow_enabled = true
 directional_shadow_mode = 1
 directional_shadow_max_distance = 60.0
