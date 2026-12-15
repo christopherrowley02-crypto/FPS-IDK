@@ -8,7 +8,7 @@ const COURSE: String = "res://src/levels/test_course/test_course.tscn"
 
 var _course: TestCourse
 var _player: LocalPlayer
-var _options: CourseOptions
+var _options: GameMenu
 var _menu: SettingsMenu
 var _store: UserSettings
 var _tracker: InputDeviceTracker

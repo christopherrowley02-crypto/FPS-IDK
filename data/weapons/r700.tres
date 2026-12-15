@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="WeaponConfig" format=3]
+
+[ext_resource type="Script" path="res://src/sim/weapons/weapon_config.gd" id="1_cvpvp"]
+
+[resource]
+script = ExtResource("1_cvpvp")
+id = &"r700"
+display_name = "R700 Long"
+weapon_class = &"sniper"
+fire_mode = 2
+rpm = 50.0
+range_starts = PackedFloat32Array(0)
+range_damage = PackedFloat32Array(120)
+zone_multipliers = Dictionary[StringName, float]({
+&"head": 1.5,
+&"limb": 0.8,
+&"torso": 1.0
+})
+max_range = 400.0
+mag_size = 5
+reserve_ammo = 20
+tactical_reload_time = 2.8
+tactical_mag_in_time = 1.9
+empty_reload_time = 3.4
+empty_mag_in_time = 2.4
+ads_time = 0.45
+ads_zoom = 4.0
+lower_time = 0.4
+raise_time = 0.65
+sprint_to_fire_time = 0.35
+tactical_sprint_to_fire_time = 0.45
+slide_to_fire_time = 0.2
+hip_spread = 7.0
+hip_spread_moving = 3.0
+hip_spread_airborne = 10.0
+ads_sway = 0.25
+ads_sway_airborne = 3.0
+sway_change_rate = 12.0
+recoil_pattern = PackedVector2Array(0, 3)
+recoil_random = Vector2(0.3, 0.2)
+hip_recoil_multiplier = 1.0
+recoil_recovery_delay = 0.25
+recoil_recovery_rate = 9.0
+muzzle_offset_hip = Vector3(0.16, -0.14, -0.9)
+muzzle_offset_ads = Vector3(0, -0.08, -0.88)

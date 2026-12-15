@@ -1,8 +1,9 @@
 class_name PlayerBody
 extends CharacterBody3D
 ## Server-authoritative player body. Each physics tick it takes one PlayerInput from
-## its InputProvider and advances MovementSim. It never reads devices or touches the
-## camera; presentation nodes listen to its signals and read its state.
+## its InputProvider, advances MovementSim, then its weapons (a PlayerCombat child
+## named "Combat", if it has one) with the same input. It never reads devices or
+## touches the camera; presentation nodes listen to its signals and read its state.
 
 signal jumped
 signal landed(impact_speed: float)
@@ -23,8 +24,10 @@ var input_provider: InputProvider
 var auto_simulate: bool = true
 var last_input: PlayerInput = PlayerInput.new()
 
+## The weapons, if this body carries any. Their class sets the ADS move speed.
+var combat: PlayerCombat
+
 var _tick: int = 0
-var _pending_weapon_class: StringName = &""
 var _shape: CylinderShape3D
 @onready var _collider: CollisionShape3D = $Collider
 
@@ -40,6 +43,7 @@ func _ready() -> void:
 	floor_snap_length = config.max_step_height + 0.05
 	state.ground_y = global_position.y
 	state.yaw = rotation.y
+	combat = get_node_or_null(^"Combat") as PlayerCombat
 
 
 func _physics_process(_delta: float) -> void:
@@ -58,17 +62,13 @@ func simulate(input: PlayerInput) -> void:
 		push_error("PlayerBody.simulate() must run inside a physics frame")
 		return
 	last_input = input
-	if _pending_weapon_class != &"":
-		state.weapon_class = _pending_weapon_class
-		_pending_weapon_class = &""
+	if combat != null:
+		combat.begin_tick()
+		state.weapon_class = combat.weapon_class()
 	MovementSim.step(self, state, input, config, tick_seconds())
 	_emit_events(state.events)
-
-
-## Switches the weapon class used for ADS speed, applied on the next tick. Until
-## weapons exist (Milestone 2) the test course picks the class from a menu.
-func equip_weapon_class(weapon_class: StringName) -> void:
-	_pending_weapon_class = weapon_class
+	if combat != null:
+		combat.step(input, tick_seconds())
 
 
 static func tick_seconds() -> float:
@@ -79,7 +79,9 @@ static func tick_seconds() -> float:
 func teleport(pos: Vector3, yaw: float) -> void:
 	global_position = pos
 	velocity = Vector3.ZERO
+	var weapon_class: StringName = state.weapon_class
 	state = MovementState.new()
+	state.weapon_class = weapon_class
 	state.ground_y = pos.y
 	state.yaw = yaw
 	_apply_height(config.stand_height)
@@ -90,7 +92,7 @@ func horizontal_speed() -> float:
 	return Vector2(velocity.x, velocity.z).length()
 
 
-## Eye height above the feet for the current stance (also the hitscan origin later).
+## Eye height above the feet for the current stance (also the hitscan origin).
 func eye_height() -> float:
 	if state.mode == MovementState.Mode.SLIDE:
 		return config.slide_eye_height

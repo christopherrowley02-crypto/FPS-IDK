@@ -1,20 +1,27 @@
-class_name CourseOptions
+class_name GameMenu
 extends Control
-## Test-course menu: ADS weapon class, Settings (controller bindings, touch HUD
-## layouts, look options; saved) and back to start. Opens with Tab, the controller's
-## Start button or the ≡ touch button. Every option is a button, so a controller
-## navigates it with the d-pad and A/Cross (focus is visible) and touch taps it.
-## While open, the player's input is suspended.
+## In-game menu for the test levels: the two loadout weapons, Settings (controller
+## bindings, touch HUD layouts, look options; saved), back to start, plus options a
+## level adds (add_level_option). Opens with Tab, the controller's Start button or the
+## ≡ touch button. Every option is a button, so a controller navigates it with the
+## d-pad and A/Cross (focus is visible) and touch taps it. While open, the player's
+## input is suspended.
 
 signal reset_requested
 
-const OPTIONS: Array[StringName] = [&"class", &"settings", &"reset", &"close"]
+const OPTIONS: Array[StringName] = [&"weapon_1", &"weapon_2", &"settings", &"reset"]
+const CLOSE: StringName = &"close"
+
+@export var title_text: String = "Menu"
 
 var player: LocalPlayer
 var _panel: PanelContainer
+var _box: VBoxContainer
+var _title: Label
 var _menu_button: Button
 var _buttons: Dictionary[StringName, Button] = {}
-var _class_index: int = 0
+## Level options: id -> [label Callable () -> String, action Callable ()].
+var _level_options: Dictionary[StringName, Array] = {}
 var settings_menu: SettingsMenu
 
 
@@ -39,20 +46,16 @@ func _ready() -> void:
 	style.set_content_margin_all(12)
 	_panel.add_theme_stylebox_override(&"panel", style)
 	add_child(_panel)
-	var box: VBoxContainer = VBoxContainer.new()
-	box.custom_minimum_size = Vector2(460, 0)
-	_panel.add_child(box)
-	var title: Label = Label.new()
-	title.text = "Course options"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(title)
+	_box = VBoxContainer.new()
+	_box.custom_minimum_size = Vector2(460, 0)
+	_panel.add_child(_box)
+	_title = Label.new()
+	_title.text = title_text
+	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_box.add_child(_title)
 	for id: StringName in OPTIONS:
-		var b: Button = Button.new()
-		b.custom_minimum_size = Vector2(0, 52)
-		b.disabled = true
-		b.pressed.connect(_on_pressed.bind(id))
-		box.add_child(b)
-		_buttons[id] = b
+		_add_button(id)
+	_add_button(CLOSE)
 	_panel.hide()
 	settings_menu = SettingsMenu.new()
 	add_child(settings_menu)
@@ -79,7 +82,7 @@ func open() -> void:
 	if player != null:
 		player.touch.release_all()
 		player.input.set_suspended(true)
-	_buttons[&"class"].grab_focus()
+	_buttons[OPTIONS[0]].grab_focus()
 
 
 func close() -> void:
@@ -97,6 +100,26 @@ func button(id: StringName) -> Button:
 	return _buttons[id]
 
 
+## Adds a level-specific option above Close. `label` returns its text; `action` runs
+## when it is pressed (the menu stays open unless the action closes it).
+func add_level_option(id: StringName, label: Callable, action: Callable) -> void:
+	_level_options[id] = [label, action]
+	var b: Button = _add_button(id)
+	_box.move_child(b, _buttons[CLOSE].get_index())
+	b.disabled = player == null
+	_refresh()
+
+
+func _add_button(id: StringName) -> Button:
+	var b: Button = Button.new()
+	b.custom_minimum_size = Vector2(0, 52)
+	b.disabled = true
+	b.pressed.connect(_on_pressed.bind(id))
+	_box.add_child(b)
+	_buttons[id] = b
+	return b
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	var start: InputEventJoypadButton = event as InputEventJoypadButton
 	var key: InputEventKey = event as InputEventKey
@@ -109,41 +132,58 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-func _sorted_classes() -> Array[StringName]:
-	var classes: Array[StringName] = player.body.config.ads_speed_by_weapon_class.keys()
-	classes.sort()
-	return classes
-
-
 func _on_pressed(id: StringName) -> void:
 	if player == null:
 		return
 	match id:
-		&"class":
-			var classes: Array[StringName] = _sorted_classes()
-			_class_index = (_class_index + 1) % classes.size()
-			player.body.equip_weapon_class(classes[_class_index])
+		&"weapon_1", &"weapon_2":
+			_cycle_weapon(0 if id == &"weapon_1" else 1)
 		&"settings":
 			_panel.hide()
 			settings_menu.open()
 		&"reset":
 			reset_requested.emit()
 			close()
-		&"close":
+		CLOSE:
 			close()
+		_:
+			(_level_options[id][1] as Callable).call()
 	_refresh()
+
+
+## Next weapon for loadout slot `slot`, skipping the one in the other slot. The
+## change applies on the next tick.
+func _cycle_weapon(slot: int) -> void:
+	var choices: int = player.weapon_choices.size()
+	var picks: Array[int] = [_pick(0), _pick(1)]
+	var other: int = picks[1 - slot]
+	var next: int = picks[slot]
+	for i: int in choices:
+		next = (next + 1) % choices
+		if next != other:
+			break
+	picks[slot] = next
+	player.choose_loadout(picks[0], picks[1])
+
+
+## The weapon chosen for `slot`: a pending change if there is one, else the current one.
+func _pick(slot: int) -> int:
+	var pending: Array[WeaponConfig] = player.combat.pending_loadout()
+	var weapons: Array[WeaponConfig] = pending if not pending.is_empty() else player.combat.loadout
+	return maxi(0, player.weapon_choices.find(weapons[slot]))
 
 
 func _refresh() -> void:
 	if _buttons.is_empty() or player == null:
 		return
-	var classes: Array[StringName] = _sorted_classes()
-	var current: StringName = classes[_class_index]
-	_buttons[&"class"].text = "ADS weapon class: %s (%.1f m/s)" % [String(current).to_upper(),
-			player.body.config.ads_speed(current)]
+	for slot: int in 2:
+		var w: WeaponConfig = player.weapon_choices[_pick(slot)]
+		_buttons[OPTIONS[slot]].text = "Weapon %d: %s" % [slot + 1, w.display_name]
 	_buttons[&"settings"].text = "Settings…"
 	_buttons[&"reset"].text = "Back to start"
-	_buttons[&"close"].text = "Close"
+	_buttons[CLOSE].text = "Close"
+	for id: StringName in _level_options:
+		_buttons[id].text = (_level_options[id][0] as Callable).call()
 
 
 func _on_settings_closed() -> void:
@@ -156,7 +196,6 @@ func _on_settings_closed() -> void:
 ## Called by the level once the player exists.
 func set_player(p: LocalPlayer) -> void:
 	player = p
-	_class_index = maxi(0, _sorted_classes().find(p.body.state.weapon_class))
 	for b: Button in _buttons.values():
 		b.disabled = false
 	_refresh()

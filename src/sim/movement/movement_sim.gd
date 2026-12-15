@@ -186,7 +186,9 @@ static func _update_sprint(body: PlayerBody, s: MovementState, input: PlayerInpu
 	var move_len: float = input.move.length()
 	var forward_ok: bool = move_len >= SPRINT_MIN_INPUT and input.move.y > 0.0 \
 			and absf(input.move.angle_to(Vector2(0.0, 1.0))) <= deg_to_rad(cfg.sprint_max_input_angle_deg) + EPS
-	var wants: bool = input.has(PlayerInput.SPRINT) and forward_ok and not ads and not s.sprint_blocked
+	# Aiming or pulling the trigger ends a sprint; the weapon's sprint-to-fire time follows.
+	var wants: bool = input.has(PlayerInput.SPRINT) and forward_ok and not ads \
+			and not input.has(PlayerInput.FIRE) and not s.sprint_blocked
 	if s.sprint != MovementState.Sprint.NONE and not wants:
 		_stop_sprint(s, cfg)
 	elif s.sprint == MovementState.Sprint.NONE and wants and on_floor:

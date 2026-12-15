@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="HitboxLayout" format=3]
+
+[ext_resource type="Script" path="res://src/sim/combat/hitbox_layout.gd" id="1_22axe"]
+
+[resource]
+script = ExtResource("1_22axe")
+head_center_y = 1.6
+head_radius = 0.13
+torso_bottom_y = 0.82
+torso_top_y = 1.48
+torso_size = Vector2(0.44, 0.26)
+arm_offset_x = 0.29
+arm_bottom_y = 0.9
+arm_top_y = 1.46
+arm_radius = 0.07
+leg_offset_x = 0.11
+leg_top_y = 0.82
+leg_radius = 0.09

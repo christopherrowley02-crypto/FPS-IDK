@@ -19,7 +19,7 @@ const JUMP_GAP_NOTES: PackedStringArray = ["walk", "sprint", "tactical sprint"]
 
 @onready var geometry: Node3D = $Geometry
 @onready var player: LocalPlayer = $LocalPlayer
-@onready var options: CourseOptions = $Ui/CourseOptions
+@onready var options: GameMenu = $Ui/Menu
 
 var builder: CourseBuilder
 

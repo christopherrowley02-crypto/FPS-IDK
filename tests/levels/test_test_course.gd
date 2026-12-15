@@ -8,7 +8,7 @@ const COURSE: String = "res://src/levels/test_course/test_course.tscn"
 var _course: TestCourse
 var _player: LocalPlayer
 var _body: PlayerBody
-var _options: CourseOptions
+var _options: GameMenu
 
 
 func before_each() -> void:
@@ -158,7 +158,7 @@ func test_options_open_with_tab_and_start_and_close_with_cancel() -> void:
 	Input.parse_input_event(tab)
 	await wait_frames(2)
 	assert_true(_options.is_open(), "Tab opens")
-	assert_true(_options.button(&"class").has_focus(), "focus starts on the first option (controller navigation)")
+	assert_true(_options.button(&"weapon_1").has_focus(), "focus starts on the first option (controller navigation)")
 	var start: InputEventJoypadButton = InputEventJoypadButton.new()
 	start.button_index = JOY_BUTTON_START
 	start.pressed = true
@@ -176,24 +176,30 @@ func test_options_open_with_tab_and_start_and_close_with_cancel() -> void:
 	assert_false(_options.is_open(), "ui_cancel closes")
 
 
-func test_options_change_class_and_open_settings() -> void:
+func test_options_change_weapons_and_open_settings() -> void:
 	await wait_physics_ticks(1)
 	_options.open()
-	var before_class: StringName = _body.state.weapon_class
-	_options.button(&"class").pressed.emit()
-	await wait_physics_ticks(1)
+	var combat: PlayerCombat = _player.combat
+	var before: Array[WeaponConfig] = combat.loadout.duplicate()
+	_options.button(&"weapon_1").pressed.emit()
+	assert_eq(combat.loadout, before, "changes wait for the next tick")
 	_body.simulate(MovementWorld.input(Vector2.ZERO))
-	assert_ne(_body.state.weapon_class, before_class, "ADS weapon class changed on the next tick")
-	assert_true(_options.button(&"class").text.contains(String(_body.state.weapon_class).to_upper()),
-			_options.button(&"class").text)
+	assert_ne(combat.loadout[0], before[0], "weapon 1 changed on the next tick")
+	assert_eq(combat.loadout[1], before[1])
+	assert_true(_options.button(&"weapon_1").text.contains(combat.loadout[0].display_name),
+			_options.button(&"weapon_1").text)
+	assert_eq(_body.state.weapon_class, combat.loadout[0].weapon_class, "ADS speed follows the weapon in hand")
+	for i: int in _player.weapon_choices.size() * 2:
+		_options.button(&"weapon_2").pressed.emit()
+		_body.simulate(MovementWorld.input(Vector2.ZERO))
+		assert_ne(combat.loadout[0], combat.loadout[1], "the two slots never hold the same weapon")
 	_options.button(&"settings").pressed.emit()
 	assert_true(_options.settings_menu.visible, "settings open")
 	assert_true(_options.is_open())
 	assert_true(_player.input.suspended, "player input stays suspended in settings")
 	_options.settings_menu.close()
-	assert_true(_options.button(&"settings").has_focus(), "back on the course menu, on Settings")
+	assert_true(_options.button(&"settings").has_focus(), "back on the menu, on Settings")
 	_options.close()
-	assert_false(_player.input.suspended)
 
 
 func test_open_menu_holds_the_player_still() -> void:

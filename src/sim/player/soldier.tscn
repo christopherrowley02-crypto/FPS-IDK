@@ -1,0 +1,28 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://src/sim/player/player_body.tscn" id="1_body"]
+[ext_resource type="Script" path="res://src/sim/combat/health.gd" id="3_pd88h"]
+[ext_resource type="Resource" path="res://data/combat/combat.tres" id="4_58js0"]
+[ext_resource type="Script" path="res://src/sim/combat/humanoid_hitboxes.gd" id="5_wa4dc"]
+[ext_resource type="Resource" path="res://data/combat/hitboxes.tres" id="6_hdk2n"]
+[ext_resource type="Script" path="res://src/sim/player/player_combat.gd" id="7_qeqy6"]
+[ext_resource type="Script" path="res://src/sim/weapons/weapon_config.gd" id="8_6woma"]
+[ext_resource type="Resource" path="res://data/weapons/mk4.tres" id="9_mnxui"]
+[ext_resource type="Resource" path="res://data/weapons/r700.tres" id="10_qur4u"]
+
+[node name="Soldier" instance=ExtResource("1_body")]
+
+[node name="Health" type="Node" parent="." unique_id=1229859935]
+script = ExtResource("3_pd88h")
+config = ExtResource("4_58js0")
+
+[node name="Hitboxes" type="Node3D" parent="." unique_id=1241929783 node_paths=PackedStringArray("health")]
+script = ExtResource("5_wa4dc")
+layout = ExtResource("6_hdk2n")
+health = NodePath("../Health")
+
+[node name="Combat" type="Node" parent="." unique_id=298340744 node_paths=PackedStringArray("hitboxes")]
+script = ExtResource("7_qeqy6")
+config = ExtResource("4_58js0")
+loadout = Array[ExtResource("8_6woma")]([ExtResource("9_mnxui"), ExtResource("10_qur4u")])
+hitboxes = NodePath("../Hitboxes")

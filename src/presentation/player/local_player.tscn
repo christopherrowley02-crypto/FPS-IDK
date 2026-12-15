@@ -1,7 +1,11 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://src/presentation/player/local_player.gd" id="1_lp"]
-[ext_resource type="PackedScene" path="res://src/sim/player/player_body.tscn" id="2_body"]
+[ext_resource type="PackedScene" path="res://src/sim/player/soldier.tscn" id="2_body"]
+[ext_resource type="Resource" path="res://data/weapons/mk4.tres" id="14_mk4"]
+[ext_resource type="Resource" path="res://data/weapons/h5.tres" id="15_h5"]
+[ext_resource type="Resource" path="res://data/weapons/r700.tres" id="16_r700"]
+[ext_resource type="Script" path="res://src/sim/weapons/weapon_config.gd" id="17_wc"]
 [ext_resource type="PackedScene" path="res://src/input/local_input_collector.tscn" id="3_input"]
 [ext_resource type="Script" path="res://src/presentation/camera/first_person_camera.gd" id="4_cam"]
 [ext_resource type="Resource" path="res://data/camera/camera.tres" id="5_camcfg"]
@@ -16,6 +20,7 @@
 
 [node name="LocalPlayer" type="Node"]
 script = ExtResource("1_lp")
+weapon_choices = Array[ExtResource("17_wc")]([ExtResource("14_mk4"), ExtResource("15_h5"), ExtResource("16_r700")])
 
 [node name="Body" parent="." instance=ExtResource("2_body")]
 

@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="CombatConfig" format=3]
+
+[ext_resource type="Script" path="res://src/sim/combat/combat_config.gd" id="1_kycim"]
+[ext_resource type="Script" path="res://src/sim/combat/surface_config.gd" id="2_gaota"]
+[ext_resource type="Resource" path="res://data/combat/surfaces/concrete.tres" id="3_0stfl"]
+[ext_resource type="Resource" path="res://data/combat/surfaces/wood.tres" id="4_4lk7t"]
+[ext_resource type="Resource" path="res://data/combat/surfaces/sheet_metal.tres" id="5_hcqqw"]
+
+[resource]
+script = ExtResource("1_kycim")
+max_health = 100.0
+reload_buffer_time = 0.1
+fire_buffer_time = 0.1
+max_penetrations = 2
+surfaces = Dictionary[StringName, ExtResource("2_gaota")]({
+&"concrete": ExtResource("3_0stfl"),
+&"sheet_metal": ExtResource("5_hcqqw"),
+&"wood": ExtResource("4_4lk7t")
+})
+default_surface = &"concrete"
+spread_full_move_speed = 4.8
+sway_frequency_hz = Vector2(0.45, 0.9)

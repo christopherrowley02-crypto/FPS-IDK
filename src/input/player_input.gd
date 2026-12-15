@@ -1,7 +1,8 @@
 class_name PlayerInput
 extends RefCounted
 ## One simulation tick of player intent. Every device, bot and the network produce
-## these; it is the only thing a client sends the server for movement (SPEC §2).
+## these; it is the only thing a client sends the server for movement and weapons
+## (SPEC §2).
 
 ## Button bits. Devices latch presses, so a tap shorter than a tick is never lost.
 const JUMP: int = 1 << 0
@@ -11,6 +12,10 @@ const SPRINT: int = 1 << 2
 ## One-tick request for a tactical sprint (double-tap / click while sprinting).
 const TACTICAL_SPRINT: int = 1 << 3
 const ADS: int = 1 << 4
+const FIRE: int = 1 << 5
+## Reload and swap act on the press (the sims detect edges; taps are latched).
+const RELOAD: int = 1 << 6
+const SWAP: int = 1 << 7
 
 var tick: int = 0
 ## x = strafe right, y = forward. Length is at most 1 (analog sticks give less).

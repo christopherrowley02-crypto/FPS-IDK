@@ -1,11 +1,16 @@
 class_name LocalPlayer
 extends Node
-## The local player's rig: the simulated PlayerBody, the devices that drive it (with
-## the player's saved settings), the first-person camera, movement sound and rumble,
-## and the HUD. Later milestones add
-## the weapon and spawn it through the match and network code.
+## The local player's rig: the simulated soldier (PlayerBody with Health, hit zones
+## and weapons), the devices that drive it (with the player's saved settings), the
+## first-person camera, sound, rumble and the HUD. Milestone 3 spawns it through the
+## match and network code.
+
+## Weapons the menus offer for the two loadout slots.
+@export var weapon_choices: Array[WeaponConfig] = []
 
 @onready var body: PlayerBody = $Body
+@onready var combat: PlayerCombat = $Body/Combat
+@onready var health: Health = $Body/Health
 @onready var input: LocalInputCollector = $Input
 @onready var camera: FirstPersonCamera = $Camera
 @onready var audio: MovementAudio = $Audio
@@ -59,9 +64,22 @@ func _physics_process(_delta: float) -> void:
 		_apply_spawn()
 
 
+## A fresh start: full health and ammo, weapons as they are.
 func _apply_spawn() -> void:
-	var weapon_class: StringName = body.state.weapon_class
 	body.teleport(_spawn_position, _spawn_yaw)
-	body.equip_weapon_class(weapon_class)
+	health.restore()
+	combat.refill()
 	input.set_view(_spawn_yaw, 0.0)
 	camera.snap()
+
+
+## Equips weapon_choices[first] and [second] on the next tick.
+func choose_loadout(first: int, second: int) -> void:
+	combat.request_loadout([weapon_choices[first], weapon_choices[second]])
+
+
+## Index in weapon_choices of the weapon in loadout slot `slot`, or -1.
+func loadout_choice(slot: int) -> int:
+	if slot >= combat.loadout.size():
+		return -1
+	return weapon_choices.find(combat.loadout[slot])
