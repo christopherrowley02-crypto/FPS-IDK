@@ -39,12 +39,18 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if collector != null:
-		collector.attach_touch(source)
+		set_collector(collector)
 	var tracker: InputDeviceTracker = get_node_or_null(^"/root/ActiveInput") as InputDeviceTracker
 	if tracker != null:
 		tracker.device_changed.connect(_on_device_changed)
 		_on_device_changed(tracker.kind)
 	visibility_changed.connect(_on_visibility_changed)
+
+
+## Sends this HUD's input to `c`. Can be called after _ready.
+func set_collector(c: LocalInputCollector) -> void:
+	collector = c
+	collector.attach_touch(source)
 
 
 func _on_device_changed(kind: InputDeviceTracker.Kind) -> void:

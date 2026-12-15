@@ -21,6 +21,7 @@ enum Event {
 	STEPPED_UP = 1 << 7,
 	STANCE_CHANGED = 1 << 8,
 	TACTICAL_STARTED = 1 << 9,
+	STEPPED_DOWN = 1 << 10,
 }
 
 const EPS: float = 1e-5
@@ -46,12 +47,15 @@ const HEIGHT_TOLERANCE: float = 0.01
 const SNAP_EXTRA: float = 0.05
 ## A falling body this close above a supporting contact has landed.
 const LANDING_PROBE: float = 0.01
+## Following the ground down by more than this in one tick is a step down.
+const STEP_DOWN_MIN: float = 0.05
 
 
 static func step(body: PlayerBody, s: MovementState, input: PlayerInput, cfg: MovementConfig,
 		dt: float) -> void:
 	s.events = 0
 	s.step_up_height = 0.0
+	s.step_down_height = 0.0
 	var pressed: int = input.buttons & ~s.prev_buttons
 	s.prev_buttons = input.buttons
 	s.jump_age = _age(s.jump_age, pressed & PlayerInput.JUMP != 0, cfg.input_buffer_time, dt)
@@ -285,7 +289,12 @@ static func _move(body: PlayerBody, s: MovementState, cfg: MovementConfig, dt: f
 	var on_floor: bool = stepped or body.is_on_floor()
 	if not on_floor and not jumped:
 		if grounded:
+			var y_before: float = body.global_position.y
 			on_floor = _snap_to_support(body, cfg.max_step_height + SNAP_EXTRA)
+			var dropped: float = y_before - body.global_position.y
+			if dropped > STEP_DOWN_MIN:
+				s.step_down_height += dropped
+				s.events |= Event.STEPPED_DOWN
 		elif body.velocity.y <= 0.0:
 			on_floor = _snap_to_support(body, LANDING_PROBE)
 	_after_move(body, s, cfg, dt, vy_before, jumped, on_floor)

@@ -23,6 +23,8 @@ var provider: LocalInputProvider
 var layout_index: int = 0
 ## Buttons sent in the last command.
 var last_buttons: int = 0
+## True while a menu owns input: devices are ignored and commands are neutral.
+var suspended: bool = false
 ## Time source in seconds; replaced by tests.
 var clock: Callable = func() -> float: return Time.get_ticks_usec() / 1_000_000.0
 
@@ -33,6 +35,8 @@ func _init() -> void:
 
 func _ready() -> void:
 	assert(settings != null and not layouts.is_empty(), "LocalInputCollector needs settings and layouts")
+	# Own copy: menu changes must not edit the shared data resource.
+	settings = settings.duplicate() as InputSettings
 	set_layout(layout_index)
 	var tracker: InputDeviceTracker = get_node_or_null(^"/root/ActiveInput") as InputDeviceTracker
 	if tracker != null:
@@ -61,6 +65,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## Routes one event to its device. Returns true if a device used it.
 func handle_event(event: InputEvent) -> bool:
+	if suspended:
+		return false
 	var used: bool = keyboard_mouse.handle_event(event, settings, _look_scale(settings.mouse_ads_multiplier),
 			clock.call())
 	if not used:
@@ -75,6 +81,16 @@ func handle_event(event: InputEvent) -> bool:
 	return used
 
 
+## Hands input to a menu (true) or back to the player (false). Either way every
+## device starts from nothing held, so a key held across the switch does nothing.
+func set_suspended(value: bool) -> void:
+	suspended = value
+	for source: InputSource in sources():
+		source.reset()
+	if value:
+		set_mouse_captured(false)
+
+
 func set_mouse_captured(captured: bool) -> void:
 	keyboard_mouse.mouse_captured = captured
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if captured else Input.MOUSE_MODE_VISIBLE
@@ -86,6 +102,8 @@ func _process(delta: float) -> void:
 
 ## Reads continuous devices (sticks, gyro) for `delta` seconds and applies look.
 func poll(delta: float) -> void:
+	if suspended:
+		return
 	var ads: bool = is_ads()
 	controller.poll(delta, settings, _look_scale(settings.controller_ads_multiplier))
 	gyro.poll(Input.get_gyroscope(), delta, settings, ads)
@@ -117,6 +135,9 @@ func build_command(tick: int) -> PlayerInput:
 	cmd.tick = tick
 	cmd.yaw = yaw
 	cmd.pitch = pitch
+	if suspended:
+		last_buttons = 0
+		return cmd
 	var buttons: int = 0
 	var restart: bool = false
 	var best_move: Vector2 = Vector2.ZERO

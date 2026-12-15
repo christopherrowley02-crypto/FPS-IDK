@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="RumbleConfig" format=3]
+
+[ext_resource type="Script" path="res://src/presentation/feedback/rumble_config.gd" id="1_rum"]
+
+[resource]
+script = ExtResource("1_rum")
+landing_min_speed = 5.0
+landing_strength_per_speed = 0.08
+landing_max_strength = 0.6
+landing_weak_share = 0.5
+landing_duration = 0.12
+slide = Vector3(0.35, 0.1, 0.22)
+mantle = Vector3(0.25, 0.0, 0.12)
+tactical_sprint = Vector3(0.2, 0.0, 0.08)

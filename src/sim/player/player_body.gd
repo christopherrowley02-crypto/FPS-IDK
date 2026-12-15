@@ -10,6 +10,7 @@ signal slide_started
 signal slide_ended(cancelled: bool)
 signal mantle_started(height: float)
 signal stepped_up(height: float)
+signal stepped_down(height: float)
 signal stance_changed(stance: MovementState.Stance)
 signal tactical_sprint_started
 
@@ -23,6 +24,7 @@ var auto_simulate: bool = true
 var last_input: PlayerInput = PlayerInput.new()
 
 var _tick: int = 0
+var _pending_weapon_class: StringName = &""
 var _shape: CylinderShape3D
 @onready var _collider: CollisionShape3D = $Collider
 
@@ -56,8 +58,17 @@ func simulate(input: PlayerInput) -> void:
 		push_error("PlayerBody.simulate() must run inside a physics frame")
 		return
 	last_input = input
+	if _pending_weapon_class != &"":
+		state.weapon_class = _pending_weapon_class
+		_pending_weapon_class = &""
 	MovementSim.step(self, state, input, config, tick_seconds())
 	_emit_events(state.events)
+
+
+## Switches the weapon class used for ADS speed, applied on the next tick. Until
+## weapons exist (Milestone 2) the test course picks the class from a menu.
+func equip_weapon_class(weapon_class: StringName) -> void:
+	_pending_weapon_class = weapon_class
 
 
 static func tick_seconds() -> float:
@@ -135,6 +146,8 @@ func _emit_events(events: int) -> void:
 		mantle_started.emit(state.mantle_height)
 	if events & MovementSim.Event.STEPPED_UP:
 		stepped_up.emit(state.step_up_height)
+	if events & MovementSim.Event.STEPPED_DOWN:
+		stepped_down.emit(state.step_down_height)
 	if events & MovementSim.Event.STANCE_CHANGED:
 		stance_changed.emit(state.stance)
 	if events & MovementSim.Event.TACTICAL_STARTED:

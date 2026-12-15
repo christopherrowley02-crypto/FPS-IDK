@@ -1,12 +1,14 @@
 extends TestCase
-## The Milestone 0 main scene loads cleanly and respects the lighting budget.
+## The Milestone 0 render check scene (renderer and scale check, kept for lighting
+## comparisons) loads cleanly and respects the lighting budget.
+
+const SCENE: String = "res://src/levels/render_check/render_check.tscn"
 
 var _scene: Node
 
 
 func before_all() -> void:
-	var path: String = ProjectSettings.get_setting("application/run/main_scene")
-	_scene = (load(path) as PackedScene).instantiate()
+	_scene = (load(SCENE) as PackedScene).instantiate()
 	add_child(_scene)
 
 

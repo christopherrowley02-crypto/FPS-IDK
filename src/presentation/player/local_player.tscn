@@ -1,0 +1,68 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/presentation/player/local_player.gd" id="1_lp"]
+[ext_resource type="PackedScene" path="res://src/sim/player/player_body.tscn" id="2_body"]
+[ext_resource type="PackedScene" path="res://src/input/local_input_collector.tscn" id="3_input"]
+[ext_resource type="Script" path="res://src/presentation/camera/first_person_camera.gd" id="4_cam"]
+[ext_resource type="Resource" path="res://data/camera/camera.tres" id="5_camcfg"]
+[ext_resource type="Script" path="res://src/presentation/audio/movement_audio.gd" id="6_audio"]
+[ext_resource type="AudioStream" path="res://assets/audio/placeholder/slide.wav" id="7_slide"]
+[ext_resource type="Script" path="res://src/presentation/feedback/controller_rumble.gd" id="8_rumble"]
+[ext_resource type="Resource" path="res://data/feedback/rumble.tres" id="9_rumcfg"]
+[ext_resource type="Script" path="res://src/ui/hud/crosshair.gd" id="10_cross"]
+[ext_resource type="PackedScene" path="res://src/input/touch/touch_controls.tscn" id="11_touch"]
+[ext_resource type="Script" path="res://src/ui/hud/controls_help.gd" id="12_help"]
+[ext_resource type="Script" path="res://src/debug/movement_debug_lines.gd" id="13_dbg"]
+
+[node name="LocalPlayer" type="Node"]
+script = ExtResource("1_lp")
+
+[node name="Body" parent="." instance=ExtResource("2_body")]
+
+[node name="Input" parent="." instance=ExtResource("3_input")]
+
+[node name="Camera" type="Camera3D" parent="."]
+current = true
+near = 0.05
+far = 400.0
+script = ExtResource("4_cam")
+config = ExtResource("5_camcfg")
+
+[node name="Audio" type="Node" parent="."]
+script = ExtResource("6_audio")
+slide_stream = ExtResource("7_slide")
+fade_out_time = 0.08
+
+[node name="Rumble" type="Node" parent="."]
+script = ExtResource("8_rumble")
+config = ExtResource("9_rumcfg")
+
+[node name="DebugLines" type="Node" parent="."]
+script = ExtResource("13_dbg")
+
+[node name="Hud" type="CanvasLayer" parent="."]
+layer = 10
+
+[node name="Crosshair" type="Control" parent="Hud"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("10_cross")
+
+[node name="TouchControls" parent="Hud" instance=ExtResource("11_touch")]
+
+[node name="ControlsHelp" type="PanelContainer" parent="Hud"]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -16.0
+offset_top = 96.0
+offset_right = -16.0
+offset_bottom = 96.0
+grow_horizontal = 0
+mouse_filter = 2
+script = ExtResource("12_help")

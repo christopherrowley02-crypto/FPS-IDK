@@ -40,6 +40,8 @@ var jumped_since_ground: bool = false
 var jump_chain: int = 0
 var ground_y: float = 0.0
 var land_speed: float = 0.0
+## Height followed down a step this tick (camera smoothing).
+var step_down_height: float = 0.0
 var step_up_height: float = 0.0
 
 var mantle_from: Vector3 = Vector3.ZERO
