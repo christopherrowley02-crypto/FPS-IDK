@@ -33,16 +33,6 @@ static func tracer_box() -> BoxMesh:
 	return box
 
 
-## A particle quad that faces the camera, tinted by the particle colour: dust puffs.
-static func puff_quad(size: float) -> QuadMesh:
-	var mat: StandardMaterial3D = _unshaded(_radial(Color(1, 1, 1, 1), Color(1, 1, 1, 0)))
-	mat.vertex_color_use_as_albedo = true
-	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	var quad: QuadMesh = _quad(mat)
-	quad.size = Vector2(size, size)
-	return quad
-
-
 static func _radial(inner: Color, outer: Color, inner_share: float = 0.0) -> GradientTexture2D:
 	var gradient: Gradient = Gradient.new()
 	gradient.set_color(0, inner)

@@ -335,6 +335,11 @@ func test_impacts_leave_holes_puffs_sounds_and_tracers_per_surface() -> void:
 		assert_near(hole.basis.z.normalized().dot(hit.normal), 1.0, 1e-4, "hole faces out of the surface")
 	assert_eq(fx.last_puff_color, FX.style_for(&"concrete").puff_color)
 	assert_eq(fx.last_sound, FX.style_for(&"concrete").sound)
+	assert_eq(fx.bursts[&"dust"].fired, 2, "dust at each surface")
+	assert_eq(fx.bursts[&"impact_flash"].fired, 2, "and a glint")
+	assert_eq(fx.bursts[&"debris"].fired, 2, "chips off wood and concrete")
+	assert_eq(fx.bursts[&"debris"].last_color, FX.style_for(&"concrete").debris_color)
+	assert_eq(fx.bursts[&"sparks"].fired, 0, "no sparks off wood or concrete")
 	assert_eq(fx.tracer_count, 1)
 	fx.advance(1.0)
 	assert_eq(fx.tracer_count, 0, "tracers are gone once they reach the end")
@@ -356,6 +361,11 @@ func test_impacts_leave_holes_puffs_sounds_and_tracers_per_surface() -> void:
 	assert_eq(body_shot.damage.size(), 1)
 	assert_eq(fx.hole_count, holes, "no holes in people")
 	assert_eq(fx.last_puff_color, FX.flesh_style.puff_color)
+	assert_eq(fx.bursts[&"body_mist"].fired, 1, "a spray out of the far side")
+	assert_eq(fx.bursts[&"body_drops"].fired, 1)
+	assert_eq(fx.last_sound, FX.flesh_style.sound, "and a thud")
+	assert_eq(fx.bursts[&"debris"].fired, 2, "no chips off people")
+	assert_eq(fx.bursts[&"impact_flash"].fired, 2, "no glint off people")
 
 
 func test_shot_tail_bolt_and_dry_fire_sounds() -> void:
@@ -426,3 +436,107 @@ func test_shots_and_damage_rumble_the_controller() -> void:
 	key.physical_keycode = KEY_W
 	key.pressed = true
 	tracker.note_event(key)
+
+
+func test_metal_throws_sparks_and_headshots_spray_bigger() -> void:
+	await wait_physics_ticks(1)
+	_rig([MK4])
+	var fx: ImpactEffects = ImpactEffects.new()
+	fx.config = FX
+	_w.add_child(fx)
+	fx.set_process(false)
+	fx.watch(_w.combat, false)
+	_w.add_panel(Vector3(0, 1.6, -8), Vector3(4, 4, 0.4), &"concrete")
+	_w.add_panel(Vector3(0, 1.6, -6), Vector3(4, 4, 0.01), &"sheet_metal")
+	_w.raise_sights(Vector3(0, 1.6, -8))
+	assert_not_null(_fire_one(PlayerInput.ADS))
+	assert_eq(fx.bursts[&"sparks"].fired, 1, "sparks off the metal")
+	assert_eq(fx.bursts[&"sparks"].last_color, FX.sparks.color)
+	var spark: CPUParticles3D = fx.bursts[&"sparks"].emitters[0]
+	var launch: Vector3 = spark.global_basis * Vector3(0, 0, 1)
+	assert_true(launch.z > 0.0, "thrown back off the face the bullet hit")
+	var feet: Vector3 = Vector3(3, 0, -4)
+	_w.add_dummy(feet)
+	var head: Vector3 = CombatWorld.zone_point(feet, HitZone.HEAD)
+	_w.raise_sights(head)
+	for i: int in 30:
+		_w.body.simulate(_w.aim_input(head, PlayerInput.ADS | PlayerInput.FIRE))
+		if fx.bursts[&"body_mist"].fired > 0:
+			break
+	var mist: CPUParticles3D = fx.bursts[&"body_mist"].emitters[0]
+	assert_eq(fx.bursts[&"body_mist"].fired, 1)
+	assert_near(mist.scale_amount_min, FX.head_burst_scale, 1e-5, "headshots spray bigger")
+
+
+func test_hit_markers_pop_on_every_hit_and_kills_spin_in() -> void:
+	await wait_physics_ticks(1)
+	var marker: HitMarker = HitMarker.new()
+	marker.config = HUD
+	add_child(marker)
+	marker.set_process(false)
+	var body: DamageInfo = DamageInfo.new()
+	body.zone = HitZone.TORSO
+	marker.show_hit(body)
+	assert_near(marker.current_scale(), HUD.hit_pop_scale, 1e-5, "a hit lands big")
+	assert_near(marker.current_spin(), 0.0, 1e-6, "body hits don't spin")
+	marker._process(HUD.hit_pop_time * 0.5)
+	assert_between(marker.current_scale(), 1.0, HUD.hit_pop_scale, "and settles")
+	marker._process(HUD.hit_pop_time)
+	assert_near(marker.current_scale(), 1.0, 1e-5)
+	marker.show_hit(body)
+	assert_near(marker.current_scale(), HUD.hit_pop_scale, 1e-5, "the next hit punches in again")
+	var kill: DamageInfo = DamageInfo.new()
+	kill.zone = HitZone.TORSO
+	kill.killed = true
+	marker.show_hit(kill)
+	assert_near(marker.current_scale(), HUD.hit_pop_scale * HUD.kill_scale, 1e-5)
+	assert_near(marker.current_spin(), deg_to_rad(HUD.kill_spin_deg), 1e-5, "a kill spins in")
+	marker._process(HUD.hit_pop_time)
+	assert_near(marker.current_scale(), HUD.kill_scale, 1e-5)
+	assert_near(marker.current_spin(), 0.0, 1e-5)
+	marker.free()
+
+
+func test_bodies_flinch_away_from_the_shot_and_fall_away_from_the_shooter() -> void:
+	var feet: Vector3 = Vector3.ZERO
+	var head: Vector3 = Vector3(0, 1.65, 0)
+	var r: HitReaction = HitReaction.new(FX)
+	r.hit(Vector3(0, -0.1, -1), 28.0, false)
+	r.advance(0.03)
+	assert_true(r.push.z < -0.005, "pushed along the shot")
+	assert_true((r.pose(feet) * head).z < head.z - 0.01, "rocks back")
+	assert_near((r.pose(feet) * feet).distance_to(r.push), 0.0, 1e-4, "the feet only move with the push")
+	var torso_peak: float = _peak_lean(r, 1.0)
+	assert_true(r.push.length() < 1e-3 and r.lean.length() < 1e-3, "springs back")
+	r.hit(Vector3(0, 0, -1), 28.0, true)
+	assert_true(_peak_lean(r, 1.0) > torso_peak * 1.2, "headshots rock the head further")
+	for i: int in 20:
+		r.hit(Vector3(1, 0, 0), 100.0, true)
+		r.advance(1.0 / 60.0)
+	assert_true(r.push.length() <= FX.flinch_max_push + 1e-6, "a burst never moves it far from its hit zones")
+	assert_true(rad_to_deg(r.lean.length()) <= FX.flinch_max_lean_deg + 1e-4)
+	assert_true(1.65 * sin(deg_to_rad(FX.flinch_max_lean_deg)) + FX.flinch_max_push < 0.15,
+			"the head never moves more than 15 cm from its hit zone")
+	r.advance(2.0)
+	r.kill(Vector3(1, 0, 0))
+	r.advance(FX.fall_time * 0.5)
+	assert_between(r.topple(), 0.2, 0.3, "starts slowly, like a fall")
+	r.advance(FX.fall_time * 0.5)
+	var down: Vector3 = r.pose(feet) * head
+	assert_true(down.x > 1.5 and down.y < 0.3, "on the ground, away from the shooter: %s" % down)
+	r.advance(FX.fall_bounce_time * 0.5)
+	assert_true(r.topple() < 1.0 - FX.fall_bounce * 0.3, "bounces as it lands")
+	r.advance(FX.fall_bounce_time)
+	assert_near(r.topple(), 1.0, 1e-5, "then lies still")
+	r.revive()
+	r.advance(FX.fall_time)
+	assert_near((r.pose(feet) * head).distance_to(head), 0.0, 1e-3, "a fresh life stands up")
+
+
+## Largest lean (degrees) over `seconds`, stepping a 60 Hz frame at a time.
+func _peak_lean(r: HitReaction, seconds: float) -> float:
+	var peak: float = 0.0
+	for i: int in int(seconds * 60.0):
+		r.advance(1.0 / 60.0)
+		peak = maxf(peak, rad_to_deg(r.lean.length()))
+	return peak

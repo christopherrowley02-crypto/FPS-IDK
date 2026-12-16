@@ -28,6 +28,9 @@ func _initialize() -> void:
 	_save(_impact(0.12, 0.25, 0.0, 71), "impact_concrete.wav")
 	_save(_impact(0.16, 0.06, 0.0, 72), "impact_wood.wav")
 	_save(_impact(0.3, 0.3, 3100.0, 73), "impact_metal.wav")
+	_save(_thud(74), "impact_flesh.wav")
+	_save(_aim(0.2, 0.11, 2300.0, 0.7, 81), "ads_in.wav")
+	_save(_aim(0.16, -1.0, 0.0, 0.5, 82), "ads_out.wav")
 	quit()
 
 
@@ -158,6 +161,35 @@ func _impact(length: float, grit: float, ring_hz: float, seed_value: int) -> Pac
 		else:
 			v += sin(TAU * 140.0 * t) * exp(-t * 40.0) * 0.6
 		out[i] = tanh(v) * 0.9
+	return out
+
+
+## A bullet into a body: a dull low thump with a soft, muffled slap.
+func _thud(seed_value: int) -> PackedFloat32Array:
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = seed_value
+	var n: int = int(RATE * 0.16)
+	var out: PackedFloat32Array = []
+	out.resize(n)
+	var low: float = 0.0
+	for i: int in n:
+		var t: float = float(i) / RATE
+		low += (rng.randf_range(-1.0, 1.0) - low) * 0.08
+		var thump: float = sin(TAU * (95.0 - 40.0 * t / 0.16) * t) * exp(-t * 28.0)
+		out[i] = tanh((thump * 1.3 + low * exp(-t * 60.0) * 2.5) * 1.2) * 0.9
+	return out
+
+
+## Bringing a weapon up to the eye: a quick cloth-and-metal brush and, at `click_at`
+## seconds (negative: none), the click of it seating at `tone` Hz.
+func _aim(length: float, click_at: float, tone: float, level: float, seed_value: int) -> PackedFloat32Array:
+	var out: PackedFloat32Array = _rustle(length, seed_value)
+	if click_at >= 0.0:
+		var click: PackedFloat32Array = _clicks([click_at], [tone], length, seed_value + 100)
+		for i: int in out.size():
+			out[i] = clampf(out[i] * 0.8 + click[i] * 0.45, -1.0, 1.0)
+	for i: int in out.size():
+		out[i] *= level
 	return out
 
 

@@ -1,8 +1,9 @@
 class_name HitMarker
 extends Control
 ## Confirms the local player's hits: an X at the centre, drawn on the first frame
-## after the tick that confirmed the hit. Headshots and kills have their own colours,
-## and kills a larger mark.
+## after the tick that confirmed the hit. Every hit punches it in from larger, so a
+## burst of hits reads as a rhythm; headshots and kills have their own colours, and
+## kills a larger mark that spins in.
 
 enum Kind { NONE, BODY, HEAD, KILL }
 
@@ -45,26 +46,41 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
+## Size multiplier of the mark now: the pop settling to 1 (times kill_scale for kills).
+func current_scale() -> float:
+	var settle: float = clampf(age / maxf(config.hit_pop_time, 1e-3), 0.0, 1.0)
+	var pop: float = lerpf(maxf(config.hit_pop_scale, 1.0), 1.0, 1.0 - pow(1.0 - settle, 3.0))
+	return pop * (config.kill_scale if kind == Kind.KILL else 1.0)
+
+
+## Rotation of the mark now (radians): kills spin in, settling with the pop.
+func current_spin() -> float:
+	if kind != Kind.KILL:
+		return 0.0
+	var settle: float = clampf(age / maxf(config.hit_pop_time, 1e-3), 0.0, 1.0)
+	return deg_to_rad(config.kill_spin_deg) * pow(1.0 - settle, 3.0)
+
+
 func _draw() -> void:
 	if kind == Kind.NONE:
 		return
 	var h: float = size.y
 	var c: Vector2 = size * 0.5
 	var color: Color = config.hit_color
-	var scale_by: float = 1.0
 	match kind:
 		Kind.HEAD:
 			color = config.head_color
 		Kind.KILL:
 			color = config.kill_color
-			scale_by = config.kill_scale
+	var scale_by: float = current_scale()
 	var fade: float = 1.0 - smoothstep(0.5, 1.0, age / config.hit_time)
 	color.a *= fade
 	var gap: float = config.hit_gap * h * scale_by
 	var length: float = config.hit_size * h * scale_by
-	var width: float = maxf(config.hit_width * h, 1.0)
+	var width: float = maxf(config.hit_width * h * sqrt(scale_by), 1.0)
 	var shadow: Color = Color(0, 0, 0, 0.6 * fade)
+	var spin: float = current_spin()
 	for dir: Vector2 in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
-		var d: Vector2 = dir.normalized()
+		var d: Vector2 = dir.normalized().rotated(spin)
 		draw_line(c + d * gap, c + d * (gap + length), shadow, width + 2.0)
 		draw_line(c + d * gap, c + d * (gap + length), color, width)

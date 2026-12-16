@@ -1,7 +1,8 @@
 class_name EffectsConfig
 extends Resource
-## Pooled shot effects: bullet holes, tracers, impact puffs, other shooters' muzzle
-## flashes and impact sounds. Values in res://data/presentation/effects.tres.
+## Pooled shot effects: bullet holes, tracers, impact bursts (dust, chips, sparks,
+## body hits), other shooters' muzzle flashes, impact sounds and how bodies react to
+## hits. Values in res://data/presentation/effects.tres.
 
 @export var styles: Array[ImpactStyle] = []
 ## Style for surfaces without one of their own, and for hit zones.
@@ -26,14 +27,24 @@ extends Resource
 ## Shots ending closer than this show no tracer (metres).
 @export var tracer_min_distance: float = 0.0
 
-@export_group("Impact puffs")
-@export var puff_pool: int = 0
-@export var puff_amount: int = 0
-@export var puff_lifetime: float = 0.0
-@export var puff_size: float = 0.0
-@export var puff_speed: Vector2 = Vector2.ZERO
-@export var puff_spread_deg: float = 0.0
-@export var puff_gravity: float = 0.0
+@export_group("Impact bursts")
+## Dust where a bullet lands, tinted by the surface (ImpactStyle.puff_color); it
+## blooms outward as it fades.
+@export var dust: ParticleBurst
+## Chips thrown off surfaces whose style has debris (concrete, wood).
+@export var debris: ParticleBurst
+## Glowing sparks off surfaces whose style has sparks (metal).
+@export var sparks: ParticleBurst
+## A brief glint where any bullet strikes a surface, so a hit reads even when the dust
+## matches the surface.
+@export var impact_flash: ParticleBurst
+
+@export_group("Body hits")
+## A spray out of the far side of a hit body, and heavier drops that fall.
+@export var body_mist: ParticleBurst
+@export var body_drops: ParticleBurst
+## Headshot bursts are this much bigger.
+@export var head_burst_scale: float = 0.0
 
 @export_group("Other shooters' muzzle flashes")
 @export var flash_pool: int = 0
@@ -45,8 +56,25 @@ extends Resource
 @export var head_color: Color = Color.WHITE
 @export var hit_flash_color: Color = Color.WHITE
 @export var hit_flash_time: float = 0.0
-## Seconds a killed body takes to fall.
+
+@export_group("Hit reactions (HitReaction)")
+## Push along the shot (m/s per 100 damage) and rock back (degrees per second per
+## 100 damage); headshots rock this much more.
+@export var flinch_push: float = 0.0
+@export var flinch_lean_deg: float = 0.0
+@export var flinch_head_lean_scale: float = 0.0
+## The spring that brings the body back (1/s², 1/s).
+@export var flinch_stiffness: float = 0.0
+@export var flinch_damping: float = 0.0
+## Caps, so a burst of hits never moves the body far from its hit zones.
+@export var flinch_max_push: float = 0.0
+@export var flinch_max_lean_deg: float = 0.0
+## Seconds a killed body takes to hit the ground, how far over it goes (degrees),
+## and the bounce as it lands (share of the fall, seconds).
 @export var fall_time: float = 0.0
+@export var fall_angle_deg: float = 0.0
+@export var fall_bounce: float = 0.0
+@export var fall_bounce_time: float = 0.0
 
 @export_group("Impact sounds")
 @export var impact_voices: int = 0

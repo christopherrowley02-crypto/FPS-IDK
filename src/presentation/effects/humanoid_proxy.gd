@@ -2,18 +2,21 @@ class_name HumanoidProxy
 extends Node3D
 ## Placeholder body for a soldier or range target, built from the same HitboxLayout
 ## as its hit zones, so what you see is exactly what you can hit (head in a lighter
-## shade). One mesh, one draw call. It flashes when hit and falls over when killed.
-## Presentation only. Placeholder art (docs/ASSETS_NEEDED.md).
+## shade). One mesh, one draw call. It flashes and flinches away from each hit and
+## topples away from the shooter when killed (HitReaction). Presentation only.
+## Placeholder art (docs/ASSETS_NEEDED.md).
 
 var config: EffectsConfig
 var hitboxes: HumanoidHitboxes
+var reaction: HitReaction
 ## True while showing a kill (fallen).
-var fallen: bool = false
+var fallen: bool:
+	get:
+		return reaction != null and reaction.fallen
 
 var _mesh: MeshInstance3D
 var _flash: StandardMaterial3D
 var _flash_left: float = 0.0
-var _fall: float = 0.0
 
 
 func setup(boxes: HumanoidHitboxes, effects: EffectsConfig) -> void:
@@ -26,11 +29,9 @@ func setup(boxes: HumanoidHitboxes, effects: EffectsConfig) -> void:
 	_flash = StandardMaterial3D.new()
 	_flash.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_flash.albedo_color = effects.hit_flash_color
-	boxes.health.damaged.connect(func(_info: DamageInfo) -> void: _flash_left = config.hit_flash_time)
-	boxes.health.died.connect(func(_info: DamageInfo) -> void: fallen = true)
-	boxes.health.restored.connect(func() -> void:
-		fallen = false
-		_fall = 0.0)
+	reaction = HitReaction.new(effects)
+	boxes.health.damaged.connect(_on_damaged)
+	boxes.health.restored.connect(reaction.revive)
 
 
 func _process(delta: float) -> void:
@@ -42,11 +43,24 @@ func advance(delta: float) -> void:
 		return
 	_flash_left -= delta
 	_mesh.material_override = _flash if _flash_left > 0.0 else null
-	var step: float = delta / maxf(config.fall_time, 1e-3)
-	_fall = clampf(_fall + (step if fallen else -step), 0.0, 1.0)
+	reaction.advance(delta)
 	var height: float = hitboxes.boxes[0].position.y / hitboxes.layout.head_center_y
-	_mesh.transform = Transform3D(Basis(Vector3.RIGHT, -PI * 0.47 * smoothstep(0.0, 1.0, _fall))
-			.scaled(Vector3(1.0, height, 1.0)), Vector3.ZERO)
+	var crouch: Transform3D = Transform3D(Basis.from_scale(Vector3(1.0, height, 1.0)), Vector3.ZERO)
+	_mesh.transform = reaction.pose(Vector3.ZERO) * crouch
+
+
+## The way `info`'s bullet was travelling, in this body's space.
+func shot_direction(info: DamageInfo) -> Vector3:
+	return global_basis.inverse() * (info.hit_position - info.source_position)
+
+
+func _on_damaged(info: DamageInfo) -> void:
+	_flash_left = config.hit_flash_time
+	var direction: Vector3 = shot_direction(info)
+	if info.killed:
+		reaction.kill(direction)
+	else:
+		reaction.hit(direction, info.amount, info.zone == HitZone.HEAD)
 
 
 static func _build(l: HitboxLayout, effects: EffectsConfig) -> ArrayMesh:

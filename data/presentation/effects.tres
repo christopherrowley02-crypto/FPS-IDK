@@ -5,11 +5,90 @@
 [ext_resource type="AudioStream" path="res://assets/audio/placeholder/impact_concrete.wav" id="3_concrete"]
 [ext_resource type="AudioStream" path="res://assets/audio/placeholder/impact_wood.wav" id="4_wood"]
 [ext_resource type="AudioStream" path="res://assets/audio/placeholder/impact_metal.wav" id="5_metal"]
+[ext_resource type="AudioStream" path="res://assets/audio/placeholder/impact_flesh.wav" id="6_flesh"]
+[ext_resource type="Script" path="res://src/presentation/effects/particle_burst.gd" id="7_burst"]
+
+[sub_resource type="Resource" id="Burst_dust"]
+script = ExtResource("7_burst")
+pool = 8
+amount = 10
+lifetime = 0.55
+lifetime_randomness = 0.3
+size = 0.09
+end_scale = 2.6
+speed = Vector2(1.2, 3.2)
+spread_deg = 30.0
+gravity = 0.8
+damping = 5.0
+
+[sub_resource type="Resource" id="Burst_debris"]
+script = ExtResource("7_burst")
+pool = 6
+amount = 7
+lifetime = 0.7
+lifetime_randomness = 0.4
+size = 0.028
+end_scale = 0.8
+speed = Vector2(2.5, 5.5)
+spread_deg = 55.0
+gravity = 12.0
+
+[sub_resource type="Resource" id="Burst_sparks"]
+script = ExtResource("7_burst")
+pool = 6
+amount = 12
+lifetime = 0.22
+lifetime_randomness = 0.5
+size = 0.022
+end_scale = 0.3
+speed = Vector2(4.0, 9.0)
+spread_deg = 40.0
+gravity = 8.0
+damping = 2.0
+color = Color(1, 0.8, 0.45, 1)
+additive = true
+
+[sub_resource type="Resource" id="Burst_impact_flash"]
+script = ExtResource("7_burst")
+pool = 6
+amount = 1
+lifetime = 0.06
+size = 0.14
+end_scale = 1.6
+color = Color(1, 0.9, 0.7, 0.9)
+additive = true
+
+[sub_resource type="Resource" id="Burst_body_mist"]
+script = ExtResource("7_burst")
+pool = 6
+amount = 14
+lifetime = 0.35
+lifetime_randomness = 0.3
+size = 0.1
+end_scale = 3.0
+speed = Vector2(1.5, 4.0)
+spread_deg = 28.0
+gravity = 1.0
+damping = 9.0
+
+[sub_resource type="Resource" id="Burst_body_drops"]
+script = ExtResource("7_burst")
+pool = 6
+amount = 8
+lifetime = 0.6
+lifetime_randomness = 0.3
+size = 0.03
+end_scale = 0.6
+speed = Vector2(2.0, 4.5)
+spread_deg = 35.0
+gravity = 9.8
 
 [sub_resource type="Resource" id="Style_concrete"]
 script = ExtResource("2_style")
 surface_id = &"concrete"
-puff_color = Color(0.62, 0.6, 0.56, 1)
+puff_color = Color(0.56, 0.53, 0.48, 1)
+debris = true
+debris_color = Color(0.34, 0.33, 0.31, 1)
 leaves_hole = true
 hole_color = Color(0.07, 0.07, 0.07, 0.9)
 sound = ExtResource("3_concrete")
@@ -18,6 +97,8 @@ sound = ExtResource("3_concrete")
 script = ExtResource("2_style")
 surface_id = &"wood"
 puff_color = Color(0.55, 0.4, 0.24, 1)
+debris = true
+debris_color = Color(0.62, 0.45, 0.27, 1)
 leaves_hole = true
 hole_color = Color(0.12, 0.07, 0.03, 0.95)
 sound = ExtResource("4_wood")
@@ -26,6 +107,7 @@ sound = ExtResource("4_wood")
 script = ExtResource("2_style")
 surface_id = &"sheet_metal"
 puff_color = Color(0.95, 0.85, 0.55, 1)
+sparks = true
 leaves_hole = true
 hole_color = Color(0.04, 0.04, 0.05, 0.95)
 sound = ExtResource("5_metal")
@@ -34,6 +116,7 @@ sound = ExtResource("5_metal")
 script = ExtResource("2_style")
 surface_id = &"flesh"
 puff_color = Color(0.55, 0.04, 0.04, 1)
+sound = ExtResource("6_flesh")
 
 [resource]
 script = ExtResource("1_fx")
@@ -50,13 +133,13 @@ tracer_length = 6.0
 tracer_width = 0.012
 tracer_color = Color(1, 0.85, 0.5, 0.7)
 tracer_min_distance = 4.0
-puff_pool = 8
-puff_amount = 10
-puff_lifetime = 0.45
-puff_size = 0.09
-puff_speed = Vector2(1.2, 3)
-puff_spread_deg = 30.0
-puff_gravity = 4.0
+dust = SubResource("Burst_dust")
+debris = SubResource("Burst_debris")
+sparks = SubResource("Burst_sparks")
+impact_flash = SubResource("Burst_impact_flash")
+body_mist = SubResource("Burst_body_mist")
+body_drops = SubResource("Burst_body_drops")
+head_burst_scale = 1.6
 flash_pool = 4
 flash_time = 0.05
 flash_size = 0.4
@@ -64,7 +147,17 @@ body_color = Color(0.36, 0.4, 0.44, 1)
 head_color = Color(0.62, 0.5, 0.4, 1)
 hit_flash_color = Color(1, 0.95, 0.9, 1)
 hit_flash_time = 0.07
-fall_time = 0.35
+flinch_push = 1.6
+flinch_lean_deg = 140.0
+flinch_head_lean_scale = 1.6
+flinch_stiffness = 180.0
+flinch_damping = 20.0
+flinch_max_push = 0.04
+flinch_max_lean_deg = 3.5
+fall_time = 0.42
+fall_angle_deg = 85.0
+fall_bounce = 0.06
+fall_bounce_time = 0.18
 impact_voices = 6
 impact_volume_db = -4.0
 impact_unit_size = 6.0

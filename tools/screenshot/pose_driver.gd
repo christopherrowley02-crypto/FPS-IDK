@@ -6,13 +6,13 @@ extends Node
 ##   ads      aiming down sights
 ##   fire     aiming, then holding the trigger once the sights are up (flash, tracers,
 ##            holes, hit markers; one shot for a bolt action)
-##   hipfire  holding the trigger from the hip
+##   hipfire  holding the trigger from the hip, from the same tick as fire
 ##   sprint   sprinting forward
 ##   reload   a reload started on the first tick (fires once first, so it is tactical)
 ## Look direction: yaw and pitch in degrees.
 
-## Ticks to hold the sights up before the trigger in the fire pose: longer than any
-## weapon's raise plus aim time.
+## Ticks before the trigger in the fire and hipfire poses: longer than any weapon's
+## raise plus aim time, so captures a few frames later show the first shots.
 const FIRE_AFTER_TICKS: int = 75
 
 var pose: String = "hip"
@@ -40,7 +40,8 @@ func _ready() -> void:
 			scripted.later_buttons = PlayerInput.FIRE
 			scripted.later_from_tick = FIRE_AFTER_TICKS
 		"hipfire":
-			scripted.input.buttons = PlayerInput.FIRE
+			scripted.later_buttons = PlayerInput.FIRE
+			scripted.later_from_tick = FIRE_AFTER_TICKS
 		"sprint":
 			scripted.input.move = Vector2(0, 1)
 			scripted.input.buttons = PlayerInput.SPRINT

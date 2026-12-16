@@ -1,11 +1,38 @@
 class_name ImpactEffects
 extends Node3D
 ## Shot effects for every watched shooter, all pooled: bullet holes and tracers are
-## one MultiMesh each (one draw call), dust puffs a few one-shot CPUParticles3D,
-## other shooters' muzzle flashes a few quads, impact sounds a few 3D voices. Reads
-## ShotResults; never touches the simulation.
+## one MultiMesh each (one draw call). Each impact fires a few one-shot bursts (a
+## glint, dust that blooms, chips off concrete and wood, sparks off metal; a body hit sprays out
+## of the far side with falling drops and a thud). Other shooters' muzzle flashes are
+## a few quads, impact sounds a few 3D voices. Reads ShotResults; never touches the
+## simulation.
 
 @export var config: EffectsConfig
+
+## A few emitters of one ParticleBurst, used in turn.
+class BurstPool:
+	var burst: ParticleBurst
+	var emitters: Array[CPUParticles3D] = []
+	var next: int = 0
+	## Bursts fired so far and the colour of the last one, for tests.
+	var fired: int = 0
+	var last_color: Color = Color(0, 0, 0, 0)
+
+	## Fires along `direction` at `pos`, tinted `color`, `size` times the usual size.
+	func fire(pos: Vector3, direction: Vector3, color: Color, size: float = 1.0) -> void:
+		if emitters.is_empty() or direction.length_squared() < 1e-8:
+			return
+		var p: CPUParticles3D = emitters[next]
+		next = (next + 1) % emitters.size()
+		var d: Vector3 = direction.normalized()
+		var up: Vector3 = Vector3.RIGHT if absf(d.y) > 0.99 else Vector3.UP
+		p.global_transform = Transform3D(Basis.looking_at(-d, up), pos)
+		p.color = color
+		p.scale_amount_min = size
+		p.scale_amount_max = size
+		p.restart()
+		fired += 1
+		last_color = color
 
 ## Where the local player's tracers start (the first-person muzzle), or null.
 var view_model: ViewModel
@@ -14,6 +41,8 @@ var hole_count: int = 0
 var tracer_count: int = 0
 var last_puff_color: Color = Color.WHITE
 var last_sound: AudioStream
+## Burst pools, for tests: dust, debris, sparks, impact_flash, body_mist, body_drops.
+var bursts: Dictionary[StringName, BurstPool] = {}
 
 var _holes: MultiMesh
 ## Copy of the hole placements (the renderer's buffer is write-only in practice).
@@ -21,8 +50,6 @@ var _hole_transforms: Array[Transform3D] = []
 var _next_hole: int = 0
 var _tracers: MultiMesh
 var _tracer_list: Array[Dictionary] = []
-var _puffs: Array[CPUParticles3D] = []
-var _next_puff: int = 0
 var _flashes: Array[MeshInstance3D] = []
 var _flash_left: PackedFloat32Array = PackedFloat32Array()
 var _next_flash: int = 0
@@ -39,28 +66,15 @@ func _ready() -> void:
 	_tracers = _multimesh(EffectMeshes.tracer_box(), config.max_tracers, "Tracers")
 	for i: int in config.max_tracers:
 		_tracers.set_instance_color(i, config.tracer_color)
-	var puff_mesh: QuadMesh = EffectMeshes.puff_quad(config.puff_size)
-	var fade: Gradient = Gradient.new()
-	fade.set_color(0, Color(1, 1, 1, 0.9))
-	fade.set_color(1, Color(1, 1, 1, 0.0))
-	for i: int in config.puff_pool:
-		var p: CPUParticles3D = CPUParticles3D.new()
-		p.name = "Puff%d" % i
-		p.emitting = false
-		p.one_shot = true
-		p.explosiveness = 1.0
-		p.amount = config.puff_amount
-		p.lifetime = config.puff_lifetime
-		p.mesh = puff_mesh
-		p.direction = Vector3(0, 0, 1)
-		p.spread = config.puff_spread_deg
-		p.initial_velocity_min = config.puff_speed.x
-		p.initial_velocity_max = config.puff_speed.y
-		p.gravity = Vector3(0, -config.puff_gravity, 0)
-		p.color_ramp = fade
-		p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(p)
-		_puffs.append(p)
+	for id: StringName in [&"dust", &"debris", &"sparks", &"impact_flash", &"body_mist", &"body_drops"]:
+		var pool: BurstPool = BurstPool.new()
+		pool.burst = config.get(id) as ParticleBurst
+		if pool.burst != null:
+			for i: int in pool.burst.pool:
+				var p: CPUParticles3D = pool.burst.build("%s%d" % [id, i])
+				add_child(p)
+				pool.emitters.append(p)
+		bursts[id] = pool
 	var flash_mesh: QuadMesh = EffectMeshes.flash_quad()
 	for i: int in config.flash_pool:
 		var f: MeshInstance3D = MeshInstance3D.new()
@@ -133,13 +147,32 @@ func _on_shot(shot: ShotResult, local: bool) -> void:
 		_add_tracer(start, shot.end_point)
 	for hit: TraceHit in shot.hits:
 		if hit.hitbox != null:
-			_puff(hit.position, -shot.direction, config.flesh_style)
+			_body_hit(hit, shot.direction)
 			continue
 		var style: ImpactStyle = config.style_for(hit.surface)
 		if style.leaves_hole:
 			_add_hole(hit.position, hit.normal, style.hole_color)
 		_puff(hit.position, hit.normal, style)
+		var glint: BurstPool = bursts[&"impact_flash"]
+		glint.fire(hit.position + hit.normal * config.hole_lift * 4.0, hit.normal, glint.burst.color)
+		if style.debris:
+			bursts[&"debris"].fire(hit.position, hit.normal, style.debris_color)
+		if style.sparks:
+			var sparks: BurstPool = bursts[&"sparks"]
+			var bounce: Vector3 = shot.direction.bounce(hit.normal)
+			sparks.fire(hit.position, hit.normal + bounce, sparks.burst.color)
 		_play(style.sound, hit.position)
+
+
+## A bullet into a body: a puff back towards the shooter, a spray and drops out of
+## the far side (bigger for headshots) and a thud.
+func _body_hit(hit: TraceHit, direction: Vector3) -> void:
+	var style: ImpactStyle = config.flesh_style
+	_puff(hit.position, -direction, style)
+	var size: float = config.head_burst_scale if hit.hitbox.zone == HitZone.HEAD else 1.0
+	bursts[&"body_mist"].fire(hit.position, direction, style.puff_color, size)
+	bursts[&"body_drops"].fire(hit.position, direction, style.puff_color, size)
+	_play(style.sound, hit.position)
 
 
 func _add_hole(pos: Vector3, normal: Vector3, color: Color) -> void:
@@ -186,15 +219,10 @@ func _tracer_transform(t: Dictionary) -> Transform3D:
 
 
 func _puff(pos: Vector3, normal: Vector3, style: ImpactStyle) -> void:
-	if _puffs.is_empty() or style == null:
+	if style == null:
 		return
-	var p: CPUParticles3D = _puffs[_next_puff]
-	_next_puff = (_next_puff + 1) % _puffs.size()
-	var up: Vector3 = Vector3.RIGHT if absf(normal.y) > 0.99 else Vector3.UP
-	p.global_transform = Transform3D(Basis.looking_at(-normal, up), pos)
-	p.color = style.puff_color
+	bursts[&"dust"].fire(pos, normal, style.puff_color)
 	last_puff_color = style.puff_color
-	p.restart()
 
 
 func _flash(pos: Vector3) -> void:

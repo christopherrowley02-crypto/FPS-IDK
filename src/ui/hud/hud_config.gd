@@ -27,6 +27,11 @@ extends Resource
 @export var kill_color: Color = Color.WHITE
 ## Kill markers are this much larger.
 @export var kill_scale: float = 1.0
+## Each hit punches the marker in from this much larger, settling over hit_pop_time
+## seconds; a kill also spins in from kill_spin_deg.
+@export var hit_pop_scale: float = 0.0
+@export var hit_pop_time: float = 0.0
+@export var kill_spin_deg: float = 0.0
 
 @export_group("Damage indicator")
 @export var damage_time: float = 0.0
