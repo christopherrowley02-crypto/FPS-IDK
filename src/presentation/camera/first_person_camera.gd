@@ -5,7 +5,8 @@ extends Camera3D
 ## display rate), or from the body's state when no input is attached. Smooths eye
 ## height through stance changes and stairs, dips on landing and into a slide, and
 ## pushes FOV while sliding and sprinting. With weapons it zooms by the weapon's
-## ads_zoom as the simulated aim comes up, shows the simulated recoil and sway offset
+## ads_zoom as the simulated aim comes up (snapping a touch further as the sights
+## seat), shows the simulated recoil and sway offset
 ## (so the centre of the screen is where the next unspread shot goes) and rolls a
 ## little on each shot. Presentation only: it never writes sim state.
 
@@ -24,6 +25,10 @@ var roll_kick_deg: float = 0.0
 ## Current weapon zoom (1 = none) and aim offset shown (degrees, x right, y up).
 var zoom: float = 1.0
 var shown_offset: Vector2 = Vector2.ZERO
+## Extra zoom share from the sights seating, easing back to 0.
+var zoom_punch: float = 0.0
+
+var _prev_aim: float = 0.0
 
 
 func _ready() -> void:
@@ -49,6 +54,8 @@ func snap() -> void:
 	landing_offset = 0.0
 	fov_push_deg = _target_push()
 	roll_kick_deg = 0.0
+	zoom_punch = 0.0
+	_prev_aim = body.combat.state.aim if body.combat != null else 0.0
 	_place(1.0)
 
 
@@ -72,7 +79,13 @@ func advance(delta: float, fraction: float = -1.0) -> void:
 	landing_offset = _approach(landing_offset, 0.0, config.landing_recover_rate, delta)
 	fov_push_deg = _approach(fov_push_deg, _target_push(), config.fov_blend_rate, delta)
 	roll_kick_deg = _approach(roll_kick_deg, 0.0, config.shot_roll_recover_rate, delta)
-	_place(fraction if fraction >= 0.0 else Engine.get_physics_interpolation_fraction())
+	zoom_punch = _approach(zoom_punch, 0.0, config.ads_zoom_punch_rate, delta)
+	var f: float = fraction if fraction >= 0.0 else Engine.get_physics_interpolation_fraction()
+	var aim: float = body.combat.aim_at(f) if body.combat != null and body.combat.weapon() != null else 0.0
+	if aim >= ViewModel.SEATED_AIM and _prev_aim < ViewModel.SEATED_AIM and delta > 0.0:
+		zoom_punch = config.ads_zoom_punch
+	_prev_aim = aim
+	_place(f)
 
 
 func _place(fraction: float) -> void:
@@ -94,7 +107,7 @@ func _place(fraction: float) -> void:
 			deg_to_rad(roll_kick_deg))
 	global_transform = Transform3D(Basis.from_euler(angles), eye)
 	var hip_v: float = config.vertical_fov_deg(config.fov_16_9_deg + fov_push_deg)
-	fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(hip_v) * 0.5) / zoom))
+	fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(hip_v) * 0.5) / (zoom * (1.0 + zoom_punch))))
 
 
 func _target_push() -> float:

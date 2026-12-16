@@ -1,19 +1,28 @@
 class_name ViewModel
 extends Node3D
 ## The first-person weapon, a child of the camera. Each frame it poses the held
-## weapon's model from the simulated state: hip to sight alignment with the aim, the
-## swap and reload, then procedural layers from ViewModelConfig (look sway, bob,
+## weapon's model from the simulated state: hip to sight alignment with the aim (on
+## an arc, seating with a small settle when the sights arrive), the swap and reload,
+## then procedural layers from ViewModelConfig (look sway, bob,
 ## strafe tilt, landing dip, sprint, tactical sprint and slide poses, wall pull and
 ## a recoil spring kicked by every shot). Scoped weapons hide behind the scope once
 ## aimed. Presentation only: it reads the simulation and never writes it.
 
 @export var config: ViewModelConfig
 
+## Aim at or above this counts as fully up (the simulation's aim can land a float
+## rounding step short of 1).
+const SEATED_AIM: float = 0.9999
+
 var body: PlayerBody
 var combat: PlayerCombat
 var view: LocalInputCollector
-## True while the held weapon's scope covers the screen (the model is hidden).
+## True while the held weapon's scope covers the screen (the model is hidden), and
+## how far the scope has come in since (0..1).
 var scoped: bool = false
+var scope_amount: float = 0.0
+## Times the sights have seated (for tests).
+var settles: int = 0
 
 var _models: Dictionary[StringName, Node3D] = {}
 var _model: Node3D
@@ -36,6 +45,7 @@ var _kick_pos: Vector3 = Vector3.ZERO
 var _kick_pos_vel: Vector3 = Vector3.ZERO
 var _kick_rot: Vector3 = Vector3.ZERO
 var _kick_rot_vel: Vector3 = Vector3.ZERO
+var _prev_aim: float = 0.0
 
 
 func _ready() -> void:
@@ -103,18 +113,26 @@ func advance(delta: float, fraction: float = -1.0) -> void:
 	_select(w)
 	if _model == null:
 		scoped = false
+		scope_amount = 0.0
 		_flash.visible = false
 		return
 	var aim: float = combat.aim_at(fraction if fraction >= 0.0 else Engine.get_physics_interpolation_fraction())
+	if aim >= SEATED_AIM and _prev_aim < SEATED_AIM and delta > 0.0:
+		_kick_pos_vel += config.ads_settle_kick
+		_kick_rot_vel += config.ads_settle_kick_rotation_deg
+		settles += 1
+	_prev_aim = aim
 	var a: float = smoothstep(0.0, 1.0, aim)
 	scoped = _visuals.scoped(aim)
+	scope_amount = inverse_lerp(_visuals.scope_from_aim, 1.0, aim) if scoped else 0.0
 	_model.visible = not scoped
 	_step_motion(delta, a)
 	var hip_rot: Vector3 = _visuals.hip_rotation_deg
 	var sight: Node3D = _model.get_node(^"Sight") as Node3D
 	var ads_pos: Vector3 = Vector3(0.0, 0.0, -_visuals.ads_eye_distance) - sight.position
-	var pos: Vector3 = _visuals.hip_position.lerp(ads_pos, a)
-	var rot: Vector3 = hip_rot.lerp(Vector3.ZERO, a)
+	var arc: float = sin(PI * a)
+	var pos: Vector3 = _visuals.hip_position.lerp(ads_pos, a) + config.ads_arc_position * arc
+	var rot: Vector3 = hip_rot.lerp(Vector3.ZERO, a) + config.ads_arc_rotation_deg * arc
 	var motion: float = lerpf(1.0, config.ads_motion_scale, a)
 	# Poses.
 	var lowered: float = _lowered(w)

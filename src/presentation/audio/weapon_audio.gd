@@ -1,7 +1,7 @@
 class_name WeaponAudio
 extends Node
 ## Gunfight sounds. The local player hears its own weapon in stereo: the shot with a
-## tail, magazine out and in, the bolt, raises and dry fire; the hit cue (body,
+## tail, magazine out and in, the bolt, raises and dry fire, aiming in and out; the hit cue (body,
 ## headshot or kill) on the tick a hit is confirmed, and a cue when it is hurt. Other
 ## watched shooters are heard in 3D at their muzzle, close and distant layers blended
 ## by distance, so a player can tell where fire comes from.
@@ -21,6 +21,9 @@ var last_played: AudioStream
 var _voices: Dictionary[AudioStream, Voices] = {}
 var _combat: PlayerCombat
 var _bolt_left: float = -1.0
+var _prev_aim: float = 0.0
+## +1 while the aim last went up, -1 while it last went down.
+var _aim_dir: int = 0
 var _bolt_sound: AudioStream
 var _remote: Array[AudioStreamPlayer3D] = []
 var _next_remote: int = 0
@@ -67,8 +70,18 @@ func _process(delta: float) -> void:
 	advance(delta)
 
 
-## Runs the delayed sounds (the bolt) `delta` seconds on.
+## Runs the delayed sounds (the bolt) `delta` seconds on, and starts the aim-in or
+## aim-out sound when the weapon starts coming up or going down.
 func advance(delta: float) -> void:
+	if _combat != null:
+		var aim: float = _combat.state.aim
+		if aim > _prev_aim and _aim_dir <= 0:
+			_aim_dir = 1
+			_play(config.ads_in, config.ads_volume_db)
+		elif aim < _prev_aim and _aim_dir >= 0:
+			_aim_dir = -1
+			_play(config.ads_out, config.ads_volume_db)
+		_prev_aim = aim
 	if _bolt_left >= 0.0:
 		_bolt_left -= delta
 		if _bolt_left < 0.0:

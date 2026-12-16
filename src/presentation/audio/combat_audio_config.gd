@@ -12,6 +12,9 @@ extends Resource
 @export var hit_head: AudioStream
 @export var hit_kill: AudioStream
 @export var damage_taken: AudioStream
+## Bringing the weapon up to the eye, and lowering it.
+@export var ads_in: AudioStream
+@export var ads_out: AudioStream
 
 @export_group("Mix (dB)")
 @export var shot_volume_db: float = 0.0
@@ -19,6 +22,7 @@ extends Resource
 @export var mech_volume_db: float = 0.0
 @export var hit_volume_db: float = 0.0
 @export var hurt_volume_db: float = 0.0
+@export var ads_volume_db: float = 0.0
 
 @export_group("Variation and voices")
 ## Random pitch spread of shots (1.05 = up to 5% up or down).

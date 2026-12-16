@@ -13,6 +13,12 @@ extends Resource
 ## How fast FOV pushes blend in and out (1/s, exponential).
 @export var fov_blend_rate: float = 0.0
 
+@export_group("Aiming")
+## Extra zoom (share, e.g. 0.02 = 2%) the moment the sights seat, easing off at
+## ads_zoom_punch_rate (1/s): the lens snaps into focus. 0 = off.
+@export var ads_zoom_punch: float = 0.0
+@export var ads_zoom_punch_rate: float = 0.0
+
 @export_group("Eye height (1/s, exponential)")
 @export var stance_eye_rate: float = 0.0
 ## Faster drop into a slide: the slide's camera dip.

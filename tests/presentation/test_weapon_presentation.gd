@@ -100,6 +100,8 @@ func test_aiming_zooms_by_the_weapon_zoom_over_its_ads_time() -> void:
 	_w.run(_held(PlayerInput.ADS), ticks - ticks / 2)
 	_frame()
 	assert_near(_w.combat.state.aim, 1.0, 1e-6, "fully aimed after ads_time")
+	assert_near(_cam.zoom, MK4.ads_zoom, 1e-4, "the weapon's zoom")
+	_frame(60)  # the lens snap on seating eases off
 	var hip_v: float = CAMERA_CONFIG.vertical_fov_deg(CAMERA_CONFIG.fov_16_9_deg)
 	var zoomed: float = rad_to_deg(2.0 * atan(tan(deg_to_rad(hip_v) * 0.5) / MK4.ads_zoom))
 	assert_near(_cam.fov, zoomed, 0.01, "the weapon's zoom")
@@ -134,7 +136,7 @@ func test_iron_sights_line_up_on_the_screen_centre_when_aimed() -> void:
 		_w.reset_world()
 		_rig([w])
 		_w.run(_held(PlayerInput.ADS), 60)
-		_frame()
+		_frame(90)  # the sights seat with a small settle; measure at rest
 		var v: WeaponVisuals = VIEW_CONFIG.visuals_for(w.id)
 		var sight: Node3D = _vm.model().get_node(^"Sight") as Node3D
 		var local: Vector3 = _cam.global_transform.affine_inverse() * sight.global_position
@@ -540,3 +542,72 @@ func _peak_lean(r: HitReaction, seconds: float) -> float:
 		r.advance(1.0 / 60.0)
 		peak = maxf(peak, rad_to_deg(r.lean.length()))
 	return peak
+
+
+func test_the_weapon_swings_up_on_an_arc_and_seats_with_a_settle() -> void:
+	await wait_physics_ticks(1)
+	_rig([MK4])
+	var audio: WeaponAudio = _audio()
+	var v: WeaponVisuals = VIEW_CONFIG.visuals_for(MK4.id)
+	var ticks: int = ceili(MK4.ads_time * 60.0 - 1e-6)
+	var straight: Vector3 = Vector3.ZERO
+	var seen_arc: float = 0.0
+	for i: int in ticks - 1:
+		_w.body.simulate(_held(PlayerInput.ADS))
+		audio.advance(FRAME)
+		_frame()
+		var a: float = smoothstep(0.0, 1.0, _w.combat.state.aim)
+		var sight: Node3D = _vm.model().get_node(^"Sight") as Node3D
+		straight = v.hip_position.lerp(Vector3(0, 0, -v.ads_eye_distance) - sight.position, a)
+		seen_arc = maxf(seen_arc, (_vm.model().position - straight).length())
+		if i == 0:
+			assert_true(audio.is_playing(AUDIO.ads_in), "the aim-in sound starts with the move")
+	assert_true(seen_arc > VIEW_CONFIG.ads_arc_position.length() * 0.5, "off the straight line mid-way: an arc")
+	assert_eq(_vm.settles, 0, "not seated yet")
+	var fov_before: float = _cam.fov
+	_w.body.simulate(_held(PlayerInput.ADS))
+	_frame()
+	assert_near(_w.combat.state.aim, 1.0, 1e-6)
+	assert_eq(_vm.settles, 1, "the sights seat once")
+	assert_true(_cam.zoom_punch > 0.0, "the lens snaps in")
+	var hip_v: float = CAMERA_CONFIG.vertical_fov_deg(CAMERA_CONFIG.fov_16_9_deg)
+	var zoomed: float = rad_to_deg(2.0 * atan(tan(deg_to_rad(hip_v) * 0.5) / MK4.ads_zoom))
+	assert_true(_cam.fov < zoomed and _cam.fov < fov_before, "a touch past the weapon's zoom")
+	_frame(3)
+	var sight_now: Node3D = _vm.model().get_node(^"Sight") as Node3D
+	var seated: Vector3 = Vector3(0, 0, -v.ads_eye_distance) - sight_now.position
+	assert_true((_vm.model().position - seated).length() > 1e-3, "the settle moves the weapon")
+	_frame(90)
+	assert_near((_vm.model().position - seated).length(), 0.0, 1e-4, "then it rests exactly on the sights")
+	assert_near(_cam.fov, zoomed, 0.01, "and the zoom eases back to the weapon's")
+	for i: int in 30:
+		_w.body.simulate(_held(PlayerInput.ADS))
+		audio.advance(FRAME)
+		_frame()
+	assert_eq(_vm.settles, 1, "holding aim does not settle again")
+	_w.body.simulate(_held(0))
+	audio.advance(FRAME)
+	assert_true(audio.is_playing(AUDIO.ads_out), "letting go plays the aim-out sound")
+
+
+func test_the_scope_dims_and_opens_as_the_rifle_meets_the_eye() -> void:
+	await wait_physics_ticks(1)
+	_rig([R700])
+	var v: WeaponVisuals = VIEW_CONFIG.visuals_for(&"r700")
+	var scope: ScopeOverlay = ScopeOverlay.new()
+	scope.config = HUD
+	_layer.add_child(scope)
+	scope.set_process(false)
+	scope.attach(_vm)
+	while _w.combat.state.aim <= v.scope_from_aim:
+		_w.body.simulate(_held(PlayerInput.ADS))
+	_frame()
+	assert_true(_vm.scoped)
+	assert_between(scope.amount(), 0.0, 0.25, "just switched to the scope")
+	assert_true(scope.blink() > HUD.scope_blink_alpha * 0.6, "dark as the rifle meets the eye")
+	assert_true(scope.opening() < 0.9, "the lens is still opening")
+	_w.run(_held(PlayerInput.ADS), 60)
+	_frame()
+	assert_near(scope.amount(), 1.0, 1e-6)
+	assert_near(scope.blink(), 0.0, 1e-6, "clear once in")
+	assert_near(scope.opening(), 1.0, 1e-6, "fully open")

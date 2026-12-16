@@ -7,6 +7,8 @@
 [ext_resource type="AudioStream" path="res://assets/audio/placeholder/hit_head.wav" id="5_head"]
 [ext_resource type="AudioStream" path="res://assets/audio/placeholder/hit_kill.wav" id="6_kill"]
 [ext_resource type="AudioStream" path="res://assets/audio/placeholder/damage_taken.wav" id="7_hurt"]
+[ext_resource type="AudioStream" path="res://assets/audio/placeholder/ads_in.wav" id="8_ads_in"]
+[ext_resource type="AudioStream" path="res://assets/audio/placeholder/ads_out.wav" id="9_ads_out"]
 
 [resource]
 script = ExtResource("1_ca")
@@ -16,11 +18,14 @@ hit_marker = ExtResource("4_hit")
 hit_head = ExtResource("5_head")
 hit_kill = ExtResource("6_kill")
 damage_taken = ExtResource("7_hurt")
+ads_in = ExtResource("8_ads_in")
+ads_out = ExtResource("9_ads_out")
 shot_volume_db = -2.0
 tail_volume_db = -8.0
 mech_volume_db = -6.0
 hit_volume_db = -3.0
 hurt_volume_db = -4.0
+ads_volume_db = -9.0
 shot_pitch_variation = 1.04
 polyphony = 6
 remote_voices = 4

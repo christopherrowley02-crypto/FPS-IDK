@@ -65,3 +65,13 @@ extends Resource
 @export var scope_mask_color: Color = Color.BLACK
 @export var scope_line_color: Color = Color.BLACK
 @export var scope_line_width: float = 0.0
+## Scoping in: the screen dims to scope_blink_alpha as the rifle meets the eye and
+## clears by scope_blink_share of the way in; the lens opens from scope_open_scale of
+## its size, fully open by scope_open_share of the way in.
+@export var scope_blink_alpha: float = 0.0
+@export_range(0.0, 1.0) var scope_blink_share: float = 0.0
+@export var scope_open_scale: float = 0.0
+@export_range(0.0, 1.0) var scope_open_share: float = 0.0
+## Shadow inside the lens rim: its width (share of the lens radius) and darkness.
+@export var scope_edge_width: float = 0.0
+@export var scope_edge_alpha: float = 0.0

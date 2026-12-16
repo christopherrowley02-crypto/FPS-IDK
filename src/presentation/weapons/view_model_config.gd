@@ -11,6 +11,15 @@ extends Resource
 @export var spring_stiffness: float = 0.0
 @export var spring_damping: float = 0.0
 
+@export_group("Aiming down sights")
+## The path the weapon takes to the eye: an extra offset (metres) and turn (degrees)
+## at the middle of the move, none at either end, so it swings in on an arc.
+@export var ads_arc_position: Vector3 = Vector3.ZERO
+@export var ads_arc_rotation_deg: Vector3 = Vector3.ZERO
+## Kick spring impulse when the sights reach the eye, so the weapon seats (m/s, deg/s).
+@export var ads_settle_kick: Vector3 = Vector3.ZERO
+@export var ads_settle_kick_rotation_deg: Vector3 = Vector3.ZERO
+
 @export_group("Look sway")
 ## Model lag per degree per second of look (degrees), its cap and smoothing (1/s).
 @export var look_sway_per_dps: float = 0.0
