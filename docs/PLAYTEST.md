@@ -196,3 +196,31 @@ change is saved and applies at once; the section for your device comes first.
 To change a default for everyone, edit `input_settings.tres`. To change what a given
 number means (say, make 50 slower for every player), edit `look_tuning.tres`. Players'
 saved choices are kept either way, since they store the 1–100 numbers.
+
+## Hit impact and zoom
+### The 2 minutes
+1. **Impact.** In the range, hip-fire a burst into the 10 m dummy, then the cover
+   panels and the floor.
+   - Check that each hit marker punches in, and that the dummy rocks back and
+     topples away from you.
+   - Check the spray out of the back of the dummy and the thud.
+   - Check the dust and chips off concrete and wood, and the sparks off the metal
+     panel.
+2. **Zoom.** Aim in and out with the MK4 a few times, then the R700.
+   - The MK4 should swing up on a small arc, seat with a click and a tiny settle,
+     and the view should snap in a touch.
+   - The R700 should dim as the rifle reaches your eye, then the lens opens out.
+
+### If you dislike… change this
+| What | File | Value now |
+|---|---|---|
+| Hit marker pop too big or long | `data/presentation/hud.tres` | `hit_pop_scale` 1.6, `hit_pop_time` 0.08 s, `kill_spin_deg` 45 |
+| Bodies jolt too much or too little | `data/presentation/effects.tres` | `flinch_push` 1.6, `flinch_lean_deg` 140, `flinch_head_lean_scale` 1.6; caps `flinch_max_push` 0.04 m, `flinch_max_lean_deg` 3.5 |
+| Bodies fall too slowly or fast | `data/presentation/effects.tres` | `fall_time` 0.42 s, `fall_bounce` 0.06, `fall_bounce_time` 0.18 s |
+| Body-hit spray too much or too little | `data/presentation/effects.tres` | `body_mist` (amount 14, size 0.1, `end_scale` 3), `body_drops` (amount 8), `head_burst_scale` 1.6, flesh `puff_color` |
+| Surface hits too subtle or loud | `data/presentation/effects.tres` | `dust`, `debris`, `sparks` and `impact_flash` (amount, size, speed, lifetime); per-surface `puff_color` and `debris_color` |
+| Gun arc too swoopy or flat | `data/presentation/view_model.tres` | `ads_arc_position` (-0.012, -0.022, 0.018) m, `ads_arc_rotation_deg` (-3, 2, 10) |
+| Settle too bouncy or not felt | `data/presentation/view_model.tres` | `ads_settle_kick` (0, -0.05, 0.16), `ads_settle_kick_rotation_deg` (-28, 0, -10); spring `spring_stiffness` / `spring_damping` (shared with recoil) |
+| Zoom snap too strong (or off) | `data/camera/camera.tres` | `ads_zoom_punch` 0.025 (0 = off), `ads_zoom_punch_rate` 12 |
+| Aim sounds too loud | `data/presentation/combat_audio.tres` | `ads_volume_db` -9 |
+| Scope-in too slow or abrupt | `data/weapons/visuals/r700.tres` `scope_from_aim` 0.6; `data/presentation/hud.tres` | `scope_blink_alpha` 0.85, `scope_blink_share` 0.45, `scope_open_scale` 0.72, `scope_open_share` 0.6, `scope_edge_width` 0.12, `scope_edge_alpha` 0.55 |

@@ -512,3 +512,62 @@ Fixes:
 - The debug overlay's panel hides while a menu in the `hides_debug_overlay` group is
   open. Its F3 / hold-to-toggle setting is unchanged, and it comes back when the menu
   closes.
+
+## D-050 Work order after Milestone 2 (your call, 2026-12-15)
+You approved Milestone 2's feel and set the next work, in this order:
+1. More impact on hits.
+2. A more satisfying zoom.
+3. Character models (you are supplying rigged models in `assets/characters/`), the map,
+   enemy outlines and a UI pass.
+4. Aim assist.
+
+This runs ahead of SPEC §11's order. Rounds, bots, the other seven guns, the gunsmith,
+gadgets and networking all remain. SPEC §9 asks for a map to be grey-boxed and
+playtested with bots before any art pass, and there are no bots yet. So the map is
+built to the spec's measurements first, with automated checks, and dressed after.
+
+Aim assist is slowdown only ("a basic Overwatch 1 style slowdown"), strongest on
+touch and still strong on a controller. SPEC §8's light rotational assist is left out
+at your request.
+
+## D-051 Hit impact
+- **Hit markers** punch in from 1.6× size over 80 ms on every hit, so a burst reads as
+  a rhythm. Kills also spin in from 45°.
+- **Bodies (HitReaction)** react on a capped spring:
+  - Each hit pushes the body along the shot and rocks it back; headshots rock it 1.6×
+    further.
+  - The caps (4 cm, 3.5°) keep the drawn head within 15 cm of its hit zone, so
+    reading a target is never worse than before (fairness over visuals).
+  - A kill topples the body away from the shooter, speeding up like a fall, with a
+    small landing bounce.
+  - HitReaction draws nothing itself, so the character models will reuse it.
+- **Body hits:** a puff back toward the shooter, a spray and falling drops out of the
+  far side (1.6× bigger for headshots) and a 3D thud that other players hear.
+- **Surface hits:** a brief glint, dust that blooms as it fades, chips off concrete
+  and wood, and sparks thrown off metal along the bounce direction.
+  - The glint is there because concrete dust on a concrete floor barely showed in
+    screenshots.
+- **Pooled bursts.** Every burst is a pooled `ParticleBurst` (one draw call while it
+  plays), so a long burst of fire stays within the draw-call budget. The range stays
+  around 90–100 draw calls.
+
+## D-052 Zoom animation
+- **Arc.** The weapon swings to the eye on an arc: it is up to 2 cm off the straight
+  path, with a 10° cant, at the middle of the move, and on the path at both ends. So
+  sight alignment at full aim is unchanged.
+- **Settle and lens snap.** When the sights arrive, a spring kick seats the weapon,
+  and the camera zooms 2.5% past the weapon's zoom, easing back at 12/s.
+- **Sounds.** An aim-in sound plays as the weapon starts up, and an aim-out sound as
+  it starts down.
+- **Scope.** The R700 switches to its scope at 60% aim (was 70%), so the hand-over
+  gets about 180 ms:
+  - The screen dims to 85% as the rifle meets the eye and clears by 45% of the way in.
+  - The lens opens from 72% of its size.
+  - A soft shadow sits inside the rim.
+- **None of this changes the simulation.** ADS time, accuracy and the zoom the shot
+  uses are untouched.
+
+## D-053 Screenshots at a fixed 60 fps
+The software renderer here draws about 14 fps, so a "frame" used to span about four
+game ticks, and short effects could not be caught. `tools/screenshot.sh` now passes
+`--fixed-fps 60`, so each frame is exactly one tick and captures are repeatable.
